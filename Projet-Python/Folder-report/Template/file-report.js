@@ -189,12 +189,24 @@
 		requestAnimationFrame(rendreProchaine);
 	}
 
-	document.addEventListener('DOMContentLoaded', () =>
+	window.initReport = function ()
 	{
+		if (window.__reportInitialized) return;
+		window.__reportInitialized = true;
+		window.DATA = window.DATA || {};
+		window.EXTENSIONS = window.EXTENSIONS || [];
 		initStaticIcons();
 		applyStoredTheme();
 		peuplerMenuExtensions();
 		rendreTout();
+	};
+
+	document.addEventListener('DOMContentLoaded', () =>
+	{
+		if (Array.isArray(window.EXTENSIONS) && Object.keys(window.DATA || {}).length > 0)
+		{
+			window.initReport();
+		}
 	});
 })();
 
@@ -409,10 +421,10 @@ function afficherStats()
 		}
 	}
 	let tailleStr;
-	if (totalMo < 1)              tailleStr = (totalMo * 1024).toFixed(1) + ' Ko';
-	else if (totalMo < 1024)      tailleStr = totalMo.toFixed(1) + ' Mo';
-	else if (totalMo < 1024*1024) tailleStr = (totalMo / 1024).toFixed(2) + ' Go';
-	else                           tailleStr = (totalMo / (1024*1024)).toFixed(2) + ' To';
+	if (totalMo < 1)				tailleStr = (totalMo * 1024).toFixed(1) + ' Ko';
+	else if (totalMo < 1024)		tailleStr = totalMo.toFixed(1) + ' Mo';
+	else if (totalMo < 1024*1024)	tailleStr = (totalMo / 1024).toFixed(2) + ' Go';
+	else							tailleStr = (totalMo / (1024*1024)).toFixed(2) + ' To';
 	document.getElementById('statFichiers').innerHTML = `${window.iconHtml('file', 'ui-icon-sm')} ${totalFichiers} fichiers`;
 	document.getElementById('statDossiers').innerHTML = `${window.iconHtml('folder', 'ui-icon-sm')} ${totalDossiers} dossiers`;
 	document.getElementById('statTaille').innerHTML   = `${window.iconHtml('floppy', 'ui-icon-sm')} ${tailleStr} total`;

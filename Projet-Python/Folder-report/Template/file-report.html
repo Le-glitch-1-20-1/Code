@@ -1,8 +1,9 @@
-<html>
+<!DOCTYPE html>
+<html lang="fr">
 <head>
 	<meta charset="UTF-8">
 	<title>Explorateur de Fichiers</title>
-	<link rel="stylesheet" href="Template/file-report.css">
+	<link rel="stylesheet" href="file-report.css">
 </head>
 <body>
 	<div class="header">
@@ -55,28 +56,7 @@
 		<span id="toastIcon"></span>
 		<span id="toastText">Nom copié !</span>
 	</div>
-	<script id="data-json" type="application/json">{{DATA_JSON}}</script>
-	<script id="ext-json"  type="application/json">{{EXTENSIONS_JSON}}</script>
-	<script>
-		(
-			function ()
-			{
-				function parseTag(id, fallback)
-				{
-					try
-					{
-						return JSON.parse(document.getElementById(id).textContent);
-					}
-					catch (e)
-					{
-						console.warn('Données non injectées (' + id + ') — rapport non généré ?'); return fallback;
-					}
-				}
-				window.DATA       = parseTag('data-json', {});
-				window.EXTENSIONS = parseTag('ext-json',  []);
-			}
-		)();
-	</script>
-	<script src="Template/file-report.js" defer></script>
+	<script src="file-report.js" defer></script>
+	<!--DATA_STREAM-->
 </body>
 </html>
