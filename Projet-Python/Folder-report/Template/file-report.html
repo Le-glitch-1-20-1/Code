@@ -27,9 +27,14 @@
 			<div class="container-search">
 				<div class="search-wrap">
 					<span id="searchIcon"></span>
-					<input type="text" id="searchName" placeholder="Rechercher par nom…" oninput="filterFiles()">
+					<input type="text" id="searchName" placeholder="Rechercher…" oninput="scheduleFilterFiles()">
 				</div>
-				<select id="searchExtension" onchange="filterFiles()">
+				<select id="searchScope" onchange="scheduleFilterFiles()" title="Type de recherche">
+					<option value="both">Fichiers</option>
+					<option value="file">Dossiers</option>
+					<option value="folder">Fichiers & Dossiers</option>
+				</select>
+				<select id="searchExtension" onchange="scheduleFilterFiles()">
 					<option value="">Toutes les extensions</option>
 					<option value="__noext__">(Sans extension)</option>
 				</select>
@@ -42,8 +47,10 @@
 				<button class="sort-btn sort-dir" id="sortDirBtn" onclick="toggleSortDir()" aria-label="Sens du tri"></button>
 			</div>
 			<div class="tree-controls">
-				<button class="ctrl-btn" id="expandAllBtn" onclick="expandAll()">Tout ouvrir</button>
-				<button class="ctrl-btn" id="collapseAllBtn" onclick="collapseAll()">Tout fermer</button>
+				<button class="ctrl-btn" id="collapseAllBtn" onclick="collapseAllTree()" title="Tout refermer">
+					<span id="collapseAllIcon"></span>
+					<span>Tout refermer</span>
+				</button>
 			</div>
 		</div>
 	</div>
@@ -51,6 +58,7 @@
 		<span id="loadingIcon"></span>
 		<span id="loadingText">Chargement en cours…</span>
 	</div>
+	<div id="search-results" class="search-results" style="display:none;"></div>
 	<div id="content"></div>
 	<div id="toast" class="toast">
 		<span id="toastIcon"></span>

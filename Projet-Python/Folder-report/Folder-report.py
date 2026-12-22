@@ -42,42 +42,59 @@ TEXTS = {
 }
 
 
-class TqdmBar:
-	def __init__(self, total, desc="", width=28, flush_every=1):
-		self.total = max(total, 1)
-		self.desc = desc
+class DualProgressBar:
+	def __init__(self, total_parts, width=28):
+		self.total_parts = max(total_parts, 1)
+		self.done_parts = 0
+		self.current_label = "Initialisation..."
+		self.current_files = 0
 		self.width = width
-		self.flush_every = max(flush_every, 1)
-		self.n = 0
 		self.start = datetime.now()
+		self.lock = threading.Lock()
+		self._printed = False
 
 	def _format_elapsed(self):
 		sec = int((datetime.now() - self.start).total_seconds())
 		mins, secs = divmod(sec, 60)
 		return f"{mins:02d}:{secs:02d}"
 
-	def _truncate_desc(self, max_len=36):
-		if len(self.desc) <= max_len:
-			return f"{self.desc:<{max_len}}"
-		return "…" + self.desc[-(max_len - 1):]
+	def _truncate(self, text, max_len=42):
+		if len(text) <= max_len:
+			return f"{text:<{max_len}}"
+		return "…" + text[-(max_len - 1):]
 
-	def update(self, step=1, desc=None, force=False):
-		if desc is not None:
-			self.desc = desc
-		self.n = min(self.n + step, self.total)
-		if not force and self.n < self.total and (self.n % self.flush_every != 0):
-			return
-		ratio = self.n / self.total
+	def set_current(self, label, files_count=None):
+		with self.lock:
+			self.current_label = label
+			if files_count is not None:
+				self.current_files = files_count
+			self._render_locked()
+
+	def update_total(self, step=1, label=None):
+		with self.lock:
+			self.done_parts = min(self.done_parts + step, self.total_parts)
+			if label is not None:
+				self.current_label = label
+			self._render_locked()
+
+	def _render_locked(self):
+		ratio = self.done_parts / self.total_parts
 		filled = int(self.width * ratio)
 		bar = "█" * filled + "-" * (self.width - filled)
 		pct = int(ratio * 100)
 		elapsed = self._format_elapsed()
-		label = self._truncate_desc()
-		sys.stdout.write(f"\r\033[K{label} {pct:3d}%|{bar}| {self.n}/{self.total} [{elapsed}]")
+		line1 = f"Total    {pct:3d}%|{bar}| {self.done_parts}/{self.total_parts} [{elapsed}]"
+		line2 = f"En cours : {self._truncate(self.current_label, 42)} ({self.current_files} fichiers)"
+
+		if self._printed:
+			sys.stdout.write("\033[2F")
+		sys.stdout.write(f"\r\033[K{line1}\n\r\033[K{line2}\n")
 		sys.stdout.flush()
+		self._printed = True
 
 	def close(self):
-		self.update(0, force=True)
+		with self.lock:
+			self._render_locked()
 		sys.stdout.write("\n")
 		sys.stdout.flush()
 
@@ -124,12 +141,16 @@ class FolderReportGenerator:
 		header, footer = html.split(anchor, 1)
 		return header, anchor + footer
 
-	def _scan_partition_to_json(self, mountpoint, extensions, json_path):
+	def _scan_partition_to_json(self, mountpoint, extensions, json_path, progress=None):
 		ext_set = {e.lower().lstrip(".") for e in extensions}
 		rows = []
 		errors = []
+		count = 0
 
 		def walk(current_dir, rel_parts):
+			nonlocal count
+			if progress is not None and (count == 0 or count % 250 == 0):
+				progress.set_current(current_dir, count)
 			try:
 				with os.scandir(current_dir) as it:
 					subdirs = []
@@ -152,6 +173,7 @@ class FolderReportGenerator:
 									"u": unit,
 									"p": "/".join(rel_parts),
 								})
+								count += 1
 						except PermissionError:
 							errors.append(f"{self.texts['access_denied_folder']}: {entry.path}")
 						except FileNotFoundError:
@@ -173,6 +195,9 @@ class FolderReportGenerator:
 			errors.append(f"{self.texts['access_denied_partition']}: {mountpoint}")
 		except Exception as exc:
 			errors.append(f"{self.texts['error_partition']} {mountpoint}: {exc}")
+
+		if progress is not None:
+			progress.set_current(mountpoint, count)
 
 		with open(json_path, "w", encoding="utf-8") as handle:
 			json.dump(
@@ -219,7 +244,7 @@ class FolderReportGenerator:
 		html_lock = threading.Lock()
 		all_errors = []
 		all_exts = set()
-		bar = TqdmBar(max(total_parts, 1), desc="Partitions", width=28, flush_every=1)
+		bar = DualProgressBar(max(total_parts, 1), width=28)
 
 		try:
 			with open(output_path, "w", encoding="utf-8") as out_handle:
@@ -230,7 +255,7 @@ class FolderReportGenerator:
 					futures = {}
 					for idx, mountpoint in enumerate(partitions):
 						json_path = os.path.join(tmp_dir, f"part_{idx}.json")
-						fut = pool.submit(self._scan_partition_to_json, mountpoint, extensions, json_path)
+						fut = pool.submit(self._scan_partition_to_json, mountpoint, extensions, json_path, bar)
 						futures[fut] = (mountpoint, json_path)
 
 					for fut in as_completed(futures):
@@ -255,7 +280,7 @@ class FolderReportGenerator:
 								out_handle.write(f"<script>window.DATA[{js_key}]={js_rows};</script>\n")
 								out_handle.flush()
 
-						bar.update(1, desc=mountpoint, force=True)
+						bar.update_total(1, label=f"Terminé : {mountpoint}")
 
 				ext_json = json.dumps(sorted(all_exts), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 				out_handle.write(f"<script>window.EXTENSIONS={ext_json};if(typeof window.initReport==='function')window.initReport();</script>\n")
