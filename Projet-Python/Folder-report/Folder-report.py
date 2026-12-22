@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures		import ThreadPoolExecutor, as_completed
+from datetime				import datetime
+from pathlib				import Path
 import gzip
+import psutil
 import io
 import json
 import os
@@ -10,16 +13,15 @@ import shutil
 import sys
 import tempfile
 import threading
-from datetime import datetime
-import psutil
 
 if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
 	sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
 
-TEMPLATE_DIR = os.path.join("Template")
-TEMPLATE_HTML_PATH = os.path.join(TEMPLATE_DIR, "file-report.html")
-TEMPLATE_CSS_PATH = os.path.join(TEMPLATE_DIR, "file-report.css")
-TEMPLATE_JS_PATH = os.path.join(TEMPLATE_DIR, "file-report.js")
+BASE_DIR = Path(__file__).resolve().parent
+TEMPLATE_DIR = BASE_DIR / "Template"
+TEMPLATE_HTML_PATH = TEMPLATE_DIR / "file-report.html"
+TEMPLATE_CSS_PATH = TEMPLATE_DIR / "file-report.css"
+TEMPLATE_JS_PATH = TEMPLATE_DIR / "file-report.js"
 
 TEXTS = {
 	"scanning": "Scanning",
@@ -40,7 +42,6 @@ TEXTS = {
 	"template_missing": "Error: template file missing",
 	"default_output": "Output/result.html",
 }
-
 
 class DualProgressBar:
 	def __init__(self, total_parts, width=28):
@@ -85,7 +86,6 @@ class DualProgressBar:
 		elapsed = self._format_elapsed()
 		line1 = f"Total    {pct:3d}%|{bar}| {self.done_parts}/{self.total_parts} [{elapsed}]"
 		line2 = f"En cours : {self._truncate(self.current_label, 42)} ({self.current_files} fichiers)"
-
 		if self._printed:
 			sys.stdout.write("\033[2F")
 		sys.stdout.write(f"\r\033[K{line1}\n\r\033[K{line2}\n")
@@ -107,31 +107,23 @@ class FolderReportGenerator:
 		units = ["o", "Ko", "Mo", "Go", "To", "Po"]
 		if size_bytes == 0:
 			return "0.00", units[0]
+		value = float(size_bytes)
 		for unit in units:
-			if size_bytes < 1024:
-				return f"{size_bytes:.2f}", unit
-			size_bytes /= 1024
-		return f"{size_bytes:.2f}", units[-1]
+			if value < 1024:
+				return f"{value:.2f}", unit
+			value /= 1024
+		return f"{value:.2f}", units[-1]
 
 	def _read_asset(self, path):
 		try:
-			with open(path, "r", encoding="utf-8") as handle:
-				return handle.read()
+			return Path(path).read_text(encoding="utf-8")
 		except FileNotFoundError:
 			print(f"{self.texts['template_missing']} '{path}'")
 			return None
 
 	def _split_template(self, template, css, js):
-		html = re.sub(
-			r'<link\s+rel=["\']stylesheet["\']\s+href=["\'](?:Template/)?file-report\.css["\']\s*/?>',
-			lambda _: f"<style>\n{css}\n</style>",
-			template,
-		)
-		html = re.sub(
-			r'<script\s+src=["\'](?:Template/)?file-report\.js["\'](?:\s+defer)?\s*></script>',
-			lambda _: f"<script>\n{js}\n</script>",
-			html,
-		)
+		html = re.sub(r'<link\s+rel=["\']stylesheet["\']\s+href=["\'](?:Template/)?file-report\.css["\']\s*/?>', lambda _: f"<style>\n{css}\n</style>", template)
+		html = re.sub(r'<script\s+src=["\'](?:Template/)?file-report\.js["\'](?:\s+defer)?\s*></script>', lambda _: f"<script>\n{js}\n</script>", html)
 		html = html.replace("{{DATE}}", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 		marker = "<!--DATA_STREAM-->"
 		if marker in html:
@@ -146,7 +138,6 @@ class FolderReportGenerator:
 		rows = []
 		errors = []
 		count = 0
-
 		def walk(current_dir, rel_parts):
 			nonlocal count
 			if progress is not None and (count == 0 or count % 250 == 0):
@@ -166,13 +157,7 @@ class FolderReportGenerator:
 									continue
 								size = entry.stat(follow_symlinks=False).st_size
 								val, unit = self.format_size(size)
-								rows.append({
-									"n": base,
-									"e": ext.lstrip("."),
-									"t": val,
-									"u": unit,
-									"p": "/".join(rel_parts),
-								})
+								rows.append({"n": base, "e": ext.lstrip("."), "s": size, "t": val, "u": unit, "p": "/".join(rel_parts)})
 								count += 1
 						except PermissionError:
 							errors.append(f"{self.texts['access_denied_folder']}: {entry.path}")
@@ -188,24 +173,15 @@ class FolderReportGenerator:
 				errors.append(f"{self.texts['path_not_found']}: {current_dir}")
 			except Exception as exc:
 				errors.append(f"{self.texts['error_folder']} {current_dir}: {exc}")
-
 		try:
 			walk(mountpoint, [])
 		except PermissionError:
 			errors.append(f"{self.texts['access_denied_partition']}: {mountpoint}")
 		except Exception as exc:
 			errors.append(f"{self.texts['error_partition']} {mountpoint}: {exc}")
-
 		if progress is not None:
 			progress.set_current(mountpoint, count)
-
-		with open(json_path, "w", encoding="utf-8") as handle:
-			json.dump(
-				{"mountpoint": mountpoint, "rows": rows, "errors": errors},
-				handle,
-				ensure_ascii=False,
-				separators=(",", ":"),
-			)
+		Path(json_path).write_text(json.dumps({"mountpoint": mountpoint, "rows": rows, "errors": errors}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 		return json_path
 
 	def write_errors(self, errors, output_dir):
@@ -232,42 +208,43 @@ class FolderReportGenerator:
 		js = self._read_asset(TEMPLATE_JS_PATH)
 		if template is None or css is None or js is None:
 			return
-
 		header_html, footer_html = self._split_template(template, css, js)
 		partitions = [p.mountpoint for p in psutil.disk_partitions(all=False)]
 		total_parts = len(partitions)
-
-		out_dir = os.path.dirname(output_path) or "Output"
-		os.makedirs(out_dir, exist_ok=True)
-
+		out_path = Path(output_path)
+		if not out_path.is_absolute() and out_path.parent == Path("."):
+			out_path = BASE_DIR / "Output" / out_path
+		out_dir = out_path.parent
+		out_dir.mkdir(parents=True, exist_ok=True)
 		tmp_dir = tempfile.mkdtemp(prefix="folder_report_")
 		html_lock = threading.Lock()
 		all_errors = []
 		all_exts = set()
 		bar = DualProgressBar(max(total_parts, 1), width=28)
-
 		try:
-			with open(output_path, "w", encoding="utf-8") as out_handle:
+			with open(out_path, "w", encoding="utf-8") as out_handle:
 				out_handle.write(header_html)
 				out_handle.write("\n<script>window.DATA = window.DATA || {};</script>\n")
-
 				with ThreadPoolExecutor(max_workers=min(max_workers, max(total_parts, 1))) as pool:
 					futures = {}
 					for idx, mountpoint in enumerate(partitions):
 						json_path = os.path.join(tmp_dir, f"part_{idx}.json")
 						fut = pool.submit(self._scan_partition_to_json, mountpoint, extensions, json_path, bar)
 						futures[fut] = (mountpoint, json_path)
-
 					for fut in as_completed(futures):
 						mountpoint, json_path = futures[fut]
+						payload = {"rows": [], "errors": []}
 						try:
 							fut.result()
-							with open(json_path, "r", encoding="utf-8") as jf:
-								payload = json.load(jf)
+							if os.path.exists(json_path):
+								with open(json_path, "r", encoding="utf-8") as jf:
+									payload = json.load(jf)
 						finally:
 							if os.path.exists(json_path):
-								os.remove(json_path)
-
+								try:
+									os.remove(json_path)
+								except OSError:
+									pass
 						all_errors.extend(payload.get("errors", []))
 						rows = payload.get("rows", [])
 						if rows:
@@ -279,30 +256,22 @@ class FolderReportGenerator:
 							with html_lock:
 								out_handle.write(f"<script>window.DATA[{js_key}]={js_rows};</script>\n")
 								out_handle.flush()
-
 						bar.update_total(1, label=f"Terminé : {mountpoint}")
-
 				ext_json = json.dumps(sorted(all_exts), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 				out_handle.write(f"<script>window.EXTENSIONS={ext_json};if(typeof window.initReport==='function')window.initReport();</script>\n")
 				out_handle.write(footer_html)
 		finally:
 			bar.close()
-			try:
-				os.rmdir(tmp_dir)
-			except OSError:
-				pass
-
-		size_mb = os.path.getsize(output_path) / (1024 * 1024)
-		print(f"\n{self.texts['report_generated']} : {output_path}  ({size_mb:.2f} MB)")
-		gz_path = output_path + ".gz"
-		with open(output_path, "rb") as f_in, gzip.open(gz_path, "wb") as f_out:
+			shutil.rmtree(tmp_dir, ignore_errors=True)
+		size_mb = out_path.stat().st_size / (1024 * 1024)
+		print(f"\n{self.texts['report_generated']} : {out_path}  ({size_mb:.2f} MB)")
+		gz_path = Path(str(out_path) + ".gz")
+		with open(out_path, "rb") as f_in, gzip.open(gz_path, "wb") as f_out:
 			shutil.copyfileobj(f_in, f_out)
-		size_gz = os.path.getsize(gz_path) / (1024 * 1024)
+		size_gz = gz_path.stat().st_size / (1024 * 1024)
 		print(f"{self.texts['compressed']} : {gz_path}  ({size_gz:.2f} MB)")
-
-		self.write_errors(all_errors, out_dir)
-		print(f"ext={','.join(extensions) or '*'} | out={output_path} | errors={len(all_errors)}")
-
+		self.write_errors(all_errors, str(out_dir))
+		print(f"ext={','.join(extensions) or '*'} | out={out_path} | errors={len(all_errors)}")
 
 def main():
 	try:
@@ -314,7 +283,6 @@ def main():
 		generator.run(extensions, out)
 	except KeyboardInterrupt:
 		print()
-
 
 if __name__ == "__main__":
 	main()

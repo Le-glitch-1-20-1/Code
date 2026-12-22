@@ -27,12 +27,13 @@
 			<div class="container-search">
 				<div class="search-wrap">
 					<span id="searchIcon"></span>
-					<input type="text" id="searchName" placeholder="Rechercher…" oninput="scheduleFilterFiles()">
+					<input type="text" id="searchName" placeholder="Rechercher… (*.pdf, -log, min:10mo, path:src)" oninput="scheduleFilterFiles()">
+					<button type="button" id="clearSearchBtn" class="clear-search-btn" onclick="clearSearch()" title="Effacer la recherche (Esc)" aria-label="Effacer la recherche">&times;</button>
 				</div>
 				<select id="searchScope" onchange="scheduleFilterFiles()" title="Type de recherche">
-					<option value="both">Fichiers</option>
-					<option value="file">Dossiers</option>
-					<option value="folder">Fichiers & Dossiers</option>
+					<option value="both">Fichiers &amp; Dossiers</option>
+					<option value="file">Fichiers uniquement</option>
+					<option value="folder">Dossiers uniquement</option>
 				</select>
 				<select id="searchExtension" onchange="scheduleFilterFiles()">
 					<option value="">Toutes les extensions</option>

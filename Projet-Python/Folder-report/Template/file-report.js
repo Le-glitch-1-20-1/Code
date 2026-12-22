@@ -32,6 +32,18 @@
 		return svg.replace('class="icon icon-tabler', `class="ui-icon ${extraClass} icon icon-tabler`);
 	};
 
+	function escapeHtml(str)
+	{
+		return String(str ?? '')
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace(/"/g, '&quot;')
+			.replace(/'/g, '&#39;');
+	}
+
+	window.escapeHtml = escapeHtml;
+
 	function toggleGroupHtml(extraClass = '')
 	{
 		return `<span class="toggle-group ${extraClass}" title="arrow close/open">` +
@@ -44,7 +56,29 @@
 
 	function copyText(text, label)
 	{
-		navigator.clipboard.writeText(text).then(() => showToast('check', `${label} : ${text}`));
+		if (navigator.clipboard && navigator.clipboard.writeText)
+		{
+			navigator.clipboard.writeText(text)
+				.then(() => showToast('check', `${label} : ${text}`))
+				.catch(() => fallbackCopy(text, label));
+		}
+		else
+		{
+			fallbackCopy(text, label);
+		}
+	}
+
+	function fallbackCopy(text, label)
+	{
+		const ta = document.createElement('textarea');
+		ta.value = text;
+		ta.style.position = 'fixed';
+		ta.style.opacity = '0';
+		document.body.appendChild(ta);
+		ta.select();
+		try { document.execCommand('copy'); } catch (_) {}
+		document.body.removeChild(ta);
+		showToast('check', `${label} : ${text}`);
 	}
 
 	window.copyText = copyText;
@@ -97,11 +131,17 @@
 		}
 	}
 
+	window.setLoadingState = setLoadingState;
+
 	function peuplerMenuExtensions()
 	{
 		const select = document.getElementById('searchExtension');
+		if (!select) return;
 		const frag = document.createDocumentFragment();
-		const uniqueLower = Array.from(new Set((EXTENSIONS || []).map(ext => (ext || '').toLowerCase()).filter(Boolean))).sort();
+		const sourceExts = Array.isArray(window.EXTENSIONS) ? window.EXTENSIONS : [];
+		const uniqueLower = Array.from(
+			new Set(sourceExts.map(ext => String(ext || '').toLowerCase()).filter(Boolean))
+		).sort();
 		uniqueLower.forEach(ext =>
 		{
 			const opt = document.createElement('option');
@@ -147,24 +187,24 @@
 		const rawExt = item.e || '';
 		const extLower = rawExt.toLowerCase();
 		const hasUpper = rawExt !== extLower;
+		const bytes = typeof item.s === 'number' ? item.s : toBytes(item.t, item.u);
 
 		div.dataset.n = item.n;
 		div.dataset.e = extLower;
-		div.dataset.t = item.t;
-		div.dataset.u = item.u;
+		div.dataset.s = String(bytes);
 		div.title = 'Cliquer pour copier le nom';
 
 		const upperIcon = hasUpper
-			? `<span class="upper-ext-icon" title="Extension avec majuscule : .${rawExt}">${iconHtml('upperExt', 'ui-icon-sm')}</span>`
+			? `<span class="upper-ext-icon" title="Extension avec majuscule : .${escapeHtml(rawExt)}">${iconHtml('upperExt', 'ui-icon-sm')}</span>`
 			: '';
-		const badge = `<span class="ext-badge" data-ext="${extLower}">${extLower || '—'}</span>`;
-		const pathHtml = fullPath ? `<span class="search-path" title="${fullPath}">${fullPath}</span>` : '';
+		const badge = `<span class="ext-badge" data-ext="${escapeHtml(extLower)}">${escapeHtml(extLower || '—')}</span>`;
+		const pathHtml = fullPath ? `<span class="search-path" title="${escapeHtml(fullPath)}">${escapeHtml(fullPath)}</span>` : '';
 
 		div.innerHTML =
-			`<span class="nom">${item.n}</span>` +
+			`<span class="nom">${escapeHtml(item.n)}</span>` +
 			pathHtml +
 			`<span class="copy-hint">${iconHtml('copy', 'ui-icon-sm')} copier</span>` +
-			`<div class="infos">${upperIcon}${badge}<span class="taille">${item.t} ${item.u}</span></div>`;
+			`<div class="infos">${upperIcon}${badge}<span class="taille">${escapeHtml(item.t)} ${escapeHtml(item.u)}</span></div>`;
 
 		if (fullPath)
 		{
@@ -254,7 +294,7 @@
 	function rendreTout()
 	{
 		const content = document.getElementById('content');
-		const entries = Object.entries(DATA);
+		const entries = Object.entries(window.DATA || {});
 		let index = 0;
 
 		function rendreProchaine()
@@ -266,7 +306,7 @@
 				return;
 			}
 			const [label, lignes] = entries[index++];
-			const arbre = construireArbre(lignes);
+			const arbre = construireArbre(Array.isArray(lignes) ? lignes : []);
 			content.appendChild(creerNoeud(arbre, label, true, ''));
 			setLoadingState(true, `Chargement… ${index} / ${entries.length}`);
 			requestAnimationFrame(rendreProchaine);
@@ -274,6 +314,38 @@
 
 		setLoadingState(true, 'Chargement en cours…');
 		requestAnimationFrame(rendreProchaine);
+	}
+
+	function initShortcuts()
+	{
+		document.addEventListener('keydown', (e) =>
+		{
+			const input = document.getElementById('searchName');
+			if (!input) return;
+
+			if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')
+			{
+				e.preventDefault();
+				input.focus();
+				input.select();
+				return;
+			}
+
+			const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+			const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
+
+			if (e.key === '/' && !isTyping)
+			{
+				e.preventDefault();
+				input.focus();
+				return;
+			}
+
+			if (e.key === 'Escape' && document.activeElement === input)
+			{
+				clearSearch();
+			}
+		});
 	}
 
 	window.initReport = function ()
@@ -285,12 +357,13 @@
 		initStaticIcons();
 		applyStoredTheme();
 		peuplerMenuExtensions();
+		initShortcuts();
 		rendreTout();
 	};
 
 	document.addEventListener('DOMContentLoaded', () =>
 	{
-		if (Array.isArray(window.EXTENSIONS) && Object.keys(window.DATA || {}).length > 0)
+		if (Array.isArray(window.EXTENSIONS) || Object.keys(window.DATA || {}).length > 0)
 		{
 			window.initReport();
 		}
@@ -300,6 +373,9 @@
 let sortMode = 'nom';
 let sortAsc = true;
 let searchTimer = null;
+let toastTimer = null;
+let searchWorker = null;
+let searchJobId = 0;
 
 function updateThemeIcon(isDark)
 {
@@ -338,6 +414,27 @@ function syncFolderIcon(dossierEl, expanded)
 	}
 }
 
+function updateClearButton()
+{
+	const input = document.getElementById('searchName');
+	const btn = document.getElementById('clearSearchBtn');
+	if (!input || !btn) return;
+	btn.classList.toggle('visible', input.value.length > 0);
+}
+
+function clearSearch()
+{
+	clearTimeout(searchTimer);
+	const input = document.getElementById('searchName');
+	if (input)
+	{
+		input.value = '';
+		input.focus();
+	}
+	updateClearButton();
+	filterFiles();
+}
+
 function collapseAllTree()
 {
 	clearTimeout(searchTimer);
@@ -345,6 +442,7 @@ function collapseAllTree()
 	const searchExt = document.getElementById('searchExtension');
 	if (searchName) searchName.value = '';
 	if (searchExt) searchExt.value = '';
+	updateClearButton();
 
 	const resultsEl = document.getElementById('search-results');
 	const contentEl = document.getElementById('content');
@@ -356,7 +454,7 @@ function collapseAllTree()
 	}
 	if (contentEl) contentEl.style.display = '';
 	if (countEl) countEl.style.display = 'none';
-	setLoadingState(false);
+	window.setLoadingState(false);
 
 	document.querySelectorAll('.contenuDossier.visible').forEach(c => c.classList.remove('visible'));
 	document.querySelectorAll('.dossier.expanded').forEach(d =>
@@ -391,54 +489,123 @@ function showToast(iconName, msg)
 	const toast = document.getElementById('toast');
 	const toastIcon = document.getElementById('toastIcon');
 	const toastText = document.getElementById('toastText');
+	if (!toast) return;
 	if (toastIcon) toastIcon.innerHTML = window.iconHtml(iconName, 'ui-icon-sm');
 	if (toastText) toastText.textContent = msg;
 	toast.classList.add('show');
-	setTimeout(() => toast.classList.remove('show'), 2500);
+	clearTimeout(toastTimer);
+	toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
 }
 
-function scheduleFilterFiles()
+function parseSizeQuery(raw)
 {
-	clearTimeout(searchTimer);
-	const nameFilter = document.getElementById('searchName').value.trim().toLowerCase();
-	const extFilter  = document.getElementById('searchExtension').value.toLowerCase();
-	if (nameFilter || extFilter)
+	const match = String(raw || '').trim().match(/^(\d+(?:[.,]\d+)?)\s*(o|b|ko|kb|mo|mb|go|gb|to|tb)?$/i);
+	if (!match) return null;
+	const num = parseFloat(match[1].replace(',', '.'));
+	const unit = (match[2] || 'mo').toLowerCase();
+	switch (unit)
 	{
-		setLoadingState(true, 'Recherche en cours…');
+		case 'o': case 'b': return num;
+		case 'ko': case 'kb': return num * 1024;
+		case 'mo': case 'mb': return num * 1024 * 1024;
+		case 'go': case 'gb': return num * 1024 * 1024 * 1024;
+		case 'to': case 'tb': return num * 1024 * 1024 * 1024 * 1024;
+		default: return num;
 	}
-	searchTimer = setTimeout(filterFiles, 180);
 }
 
-function filterFiles()
+function parseSearchQuery(rawQuery)
 {
-	const nameFilter = document.getElementById('searchName').value.trim().toLowerCase();
-	const scope = document.getElementById('searchScope').value;
-	const extFilter  = document.getElementById('searchExtension').value.toLowerCase();
-	const contentEl = document.getElementById('content');
-	const resultsEl = document.getElementById('search-results');
-	const countEl = document.getElementById('statVisibles');
-
-	if (!nameFilter && !extFilter)
+	const tokens = String(rawQuery || '').trim().split(/\s+/).filter(Boolean);
+	const query = {
+		terms: [],
+		globExts: [],
+		excludeExts: [],
+		minBytes: null,
+		maxBytes: null,
+		pathTerms: []
+	};
+	for (const tok of tokens)
 	{
-		resultsEl.style.display = 'none';
-		resultsEl.innerHTML = '';
-		contentEl.style.display = '';
-		countEl.style.display = 'none';
-		setLoadingState(false);
-		return;
+		const lower = tok.toLowerCase();
+		if (lower.startsWith('*.') && lower.length > 2)
+		{
+			query.globExts.push(lower.slice(2));
+		}
+		else if (lower.startsWith('-') && lower.length > 1)
+		{
+			query.excludeExts.push(lower.slice(1).replace(/^\./, ''));
+		}
+		else if (lower.startsWith('min:'))
+		{
+			const bytes = parseSizeQuery(lower.slice(4));
+			if (bytes !== null) query.minBytes = bytes;
+		}
+		else if (lower.startsWith('max:'))
+		{
+			const bytes = parseSizeQuery(lower.slice(4));
+			if (bytes !== null) query.maxBytes = bytes;
+		}
+		else if (lower.startsWith('path:') && lower.length > 5)
+		{
+			query.pathTerms.push(lower.slice(5));
+		}
+		else
+		{
+			query.terms.push(lower);
+		}
 	}
+	return query;
+}
 
+function toBytes(val, unite)
+{
+	const n = parseFloat(String(val || '0').replace(',', '.'));
+	if (Number.isNaN(n)) return 0;
+	switch ((unite || '').toLowerCase())
+	{
+		case 'o':  return n;
+		case 'ko': return n * 1024;
+		case 'mo': return n * 1024 * 1024;
+		case 'go': return n * 1024 * 1024 * 1024;
+		case 'to': return n * 1024 * 1024 * 1024 * 1024;
+		default:   return n;
+	}
+}
+
+const WORKER_SOURCE = `
+self.onmessage = function (e) {
+	const { jobId, data, parsed, scope, extFilter, sortMode, sortAsc, maxResults } = e.data;
 	const searchFolders = scope === 'both' || scope === 'folder';
 	const searchFiles = scope === 'both' || scope === 'file';
-
 	const matchedFolders = new Map();
 	const matchedFiles = [];
 	let totalFilesMatches = 0;
 
-	for (const [rootLabel, lignes] of Object.entries(DATA || {}))
-	{
-		for (const item of lignes)
-		{
+	function toBytesLocal(item) {
+		if (typeof item.s === 'number') return item.s;
+		const n = parseFloat(String(item.t || '0').replace(',', '.'));
+		if (Number.isNaN(n)) return 0;
+		switch ((item.u || '').toLowerCase()) {
+			case 'o': return n;
+			case 'ko': return n * 1024;
+			case 'mo': return n * 1048576;
+			case 'go': return n * 1073741824;
+			case 'to': return n * 1099511627776;
+			default: return n;
+		}
+	}
+
+	const hasNameCriteria = parsed.terms.length > 0 || parsed.globExts.length > 0 ||
+		parsed.excludeExts.length > 0 || parsed.minBytes !== null ||
+		parsed.maxBytes !== null || parsed.pathTerms.length > 0;
+	for (const [rootLabel, lignes] of Object.entries(data || {})) {
+		if (!Array.isArray(lignes)) continue;
+		const rootLower = String(rootLabel).toLowerCase();
+		if (searchFolders && hasNameCriteria && parsed.terms.every(t => rootLower.includes(t)) && parsed.pathTerms.every(p => rootLower.includes(p))) {
+			matchedFolders.set(rootLabel, { label: rootLabel, path: rootLabel });
+		}
+		for (const item of lignes) {
 			const rawExt = item.e || '';
 			const extLower = rawExt.toLowerCase();
 			const matchExt = extFilter === ''
@@ -446,81 +613,130 @@ function filterFiles()
 				: extFilter === '__noext__'
 				? extLower === ''
 				: extLower === extFilter;
-
-			if (searchFolders && nameFilter)
-			{
-				const parts = item.p ? item.p.split('/') : [];
+			const relPath = item.p || '';
+			const fullPath = relPath ? (rootLabel + '/' + relPath) : rootLabel;
+			const fullPathLower = fullPath.toLowerCase();
+			if (searchFolders && hasNameCriteria && relPath) {
+				const parts = relPath.split('/');
 				let acc = rootLabel;
-				for (const part of parts)
-				{
-					const folderPath = acc ? `${acc}/${part}` : part;
-					if (part.toLowerCase().includes(nameFilter) && !matchedFolders.has(folderPath))
-					{
+				for (const part of parts) {
+					const folderPath = acc + '/' + part;
+					const partLower = part.toLowerCase();
+					const folderPathLower = folderPath.toLowerCase();
+					const okTerms = parsed.terms.every(t => partLower.includes(t) || folderPathLower.includes(t));
+					const okPath = parsed.pathTerms.every(p => folderPathLower.includes(p));
+					if (okTerms && okPath && !matchedFolders.has(folderPath)) {
 						matchedFolders.set(folderPath, { label: part, path: folderPath });
 					}
 					acc = folderPath;
 				}
 			}
-
+			if (!searchFiles || !matchExt) continue;
+			const bytes = toBytesLocal(item);
+			if (parsed.minBytes !== null && bytes < parsed.minBytes) continue;
+			if (parsed.maxBytes !== null && bytes > parsed.maxBytes) continue;
+			if (parsed.globExts.length > 0 && !parsed.globExts.includes(extLower)) continue;
+			if (parsed.excludeExts.length > 0 && parsed.excludeExts.includes(extLower)) continue;
+			if (parsed.pathTerms.length > 0 && !parsed.pathTerms.every(p => fullPathLower.includes(p))) continue;
 			const nomLower = (item.n || '').toLowerCase();
-			const matchNom = !nameFilter || nomLower.includes(nameFilter);
-
-			if (searchFiles && matchNom && matchExt)
-			{
-				totalFilesMatches++;
-				if (matchedFiles.length < MAX_SEARCH_RESULTS)
-				{
-					const fullPath = item.p ? `${rootLabel}/${item.p}` : rootLabel;
-					matchedFiles.push({ item, fullPath });
-				}
+			const fullNameLower = rawExt ? (nomLower + '.' + extLower) : nomLower;
+			const okTerms = parsed.terms.every(t => nomLower.includes(t) || fullNameLower.includes(t) || fullPathLower.includes(t));
+			if (!okTerms) continue;
+			totalFilesMatches++;
+			if (matchedFiles.length < maxResults) {
+				matchedFiles.push({ item, fullPath, bytes });
 			}
 		}
 	}
-
-	matchedFiles.sort((a, b) =>
-	{
-		if (sortMode === 'nom')
-		{
+	matchedFiles.sort((a, b) => {
+		if (sortMode === 'nom') {
 			const va = (a.item.n || '').toLowerCase();
 			const vb = (b.item.n || '').toLowerCase();
 			return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
 		}
-		if (sortMode === 'ext')
-		{
+		if (sortMode === 'ext') {
 			const va = (a.item.e || '').toLowerCase();
 			const vb = (b.item.e || '').toLowerCase();
 			return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
 		}
-		if (sortMode === 'taille')
-		{
-			const va = toMo(a.item.t, a.item.u);
-			const vb = toMo(b.item.t, b.item.u);
-			return sortAsc ? va - vb : vb - va;
+		if (sortMode === 'taille') {
+			return sortAsc ? (a.bytes - b.bytes) : (b.bytes - a.bytes);
 		}
 		return 0;
 	});
+	const folderList = searchFolders ? Array.from(matchedFolders.values()).slice(0, maxResults) : [];
+	self.postMessage({
+		jobId,
+		totalFilesMatches,
+		totalFoldersMatches: matchedFolders.size,
+		folderList,
+		matchedFiles
+	});
+};
+`;
 
-	const folderList = searchFolders ? Array.from(matchedFolders.values()).slice(0, MAX_SEARCH_RESULTS) : [];
+function getSearchWorker()
+{
+	if (searchWorker !== null) return searchWorker;
+	if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined')
+	{
+		searchWorker = false;
+		return false;
+	}
+	try
+	{
+		const blob = new Blob([WORKER_SOURCE], { type: 'application/javascript' });
+		const url = URL.createObjectURL(blob);
+		searchWorker = new Worker(url);
+		URL.revokeObjectURL(url);
+		return searchWorker;
+	}
+	catch (_)
+	{
+		searchWorker = false;
+		return false;
+	}
+}
+
+function scheduleFilterFiles()
+{
+	clearTimeout(searchTimer);
+	updateClearButton();
+	const rawName = (document.getElementById('searchName')?.value || '').trim();
+	const extFilter = (document.getElementById('searchExtension')?.value || '').toLowerCase();
+	if (rawName || extFilter)
+	{
+		window.setLoadingState(true, 'Recherche en cours…');
+	}
+	searchTimer = setTimeout(filterFiles, 180);
+}
+
+function renderSearchResults(payload, scope, rawName)
+{
+	const contentEl = document.getElementById('content');
+	const resultsEl = document.getElementById('search-results');
+	const countEl = document.getElementById('statVisibles');
+	if (!resultsEl || !contentEl || !countEl) return;
+	const searchFolders = scope === 'both' || scope === 'folder';
+	const searchFiles = scope === 'both' || scope === 'file';
+	const { totalFilesMatches, totalFoldersMatches, folderList, matchedFiles } = payload;
 	const frag = document.createDocumentFragment();
-
 	const header = document.createElement('div');
 	header.className = 'search-results-header';
-	const truncatedNote = totalFilesMatches > MAX_SEARCH_RESULTS
-		? ` (affichage limité aux ${MAX_SEARCH_RESULTS} premiers fichiers)`
+	const truncatedNote = totalFilesMatches > 500
+		? ' (affichage limité aux 500 premiers fichiers)'
 		: '';
 	const partsSummary = [];
 	if (searchFiles) partsSummary.push(`<strong>${totalFilesMatches}</strong> fichier(s)`);
-	if (searchFolders && nameFilter) partsSummary.push(`<strong>${matchedFolders.size}</strong> dossier(s)`);
+	if (searchFolders && rawName) partsSummary.push(`<strong>${totalFoldersMatches}</strong> dossier(s)`);
 	header.innerHTML = `<span>Résultats : ${partsSummary.join(' · ') || '0 résultat'}${truncatedNote}</span>`;
 	frag.appendChild(header);
-
 	if (folderList.length > 0)
 	{
 		const fTitle = document.createElement('div');
 		fTitle.className = 'search-section-title';
 		fTitle.textContent = 'Dossiers correspondants';
 		frag.appendChild(fTitle);
-
 		for (const f of folderList)
 		{
 			const row = document.createElement('div');
@@ -528,24 +744,29 @@ function filterFiles()
 			row.title = 'Cliquer pour copier le chemin';
 			row.innerHTML =
 				`<span class="dossier-icon">${window.iconHtml('folder')}</span>` +
-				`<span>${f.label}</span>` +
-				`<span class="dossier-actions"><span class="dossier-count">${f.path}</span></span>`;
-			row.querySelector('.dossier-actions').appendChild(createCopyPathButton(f.path));
-			row.addEventListener('click', () =>
-			{
-				window.copyText(f.path, 'Chemin copié');
-			});
+				`<span>${window.escapeHtml(f.label)}</span>` +
+				`<span class="dossier-actions"><span class="dossier-count">${window.escapeHtml(f.path)}</span></span>`;
+			row.querySelector('.dossier-actions').appendChild(
+				(function () {
+					const btn = document.createElement('button');
+					btn.type = 'button';
+					btn.className = 'copy-path-btn';
+					btn.title = 'Copier le chemin complet';
+					btn.innerHTML = `${window.iconHtml('link', 'ui-icon-sm')} chemin`;
+					btn.addEventListener('click', (e) => { e.stopPropagation(); window.copyText(f.path, 'Chemin copié'); });
+					return btn;
+				})()
+			);
+			row.addEventListener('click', () => window.copyText(f.path, 'Chemin copié'));
 			frag.appendChild(row);
 		}
 	}
-
 	if (searchFiles && matchedFiles.length > 0)
 	{
 		const filesTitle = document.createElement('div');
 		filesTitle.className = 'search-section-title';
 		filesTitle.textContent = 'Fichiers correspondants';
 		frag.appendChild(filesTitle);
-
 		for (const { item, fullPath } of matchedFiles)
 		{
 			const div = document.createElement('div');
@@ -554,16 +775,22 @@ function filterFiles()
 			const extLower = rawExt.toLowerCase();
 			const hasUpper = rawExt !== extLower;
 			const upperIcon = hasUpper
-				? `<span class="upper-ext-icon" title="Extension avec majuscule : .${rawExt}">${window.iconHtml('upperExt', 'ui-icon-sm')}</span>`
+				? `<span class="upper-ext-icon" title="Extension avec majuscule : .${window.escapeHtml(rawExt)}">${window.iconHtml('upperExt', 'ui-icon-sm')}</span>`
 				: '';
-			const badge = `<span class="ext-badge" data-ext="${extLower}">${extLower || '—'}</span>`;
+			const badge = `<span class="ext-badge" data-ext="${window.escapeHtml(extLower)}">${window.escapeHtml(extLower || '—')}</span>`;
 			const fileFullPath = `${fullPath}/${item.n}${rawExt ? '.' + rawExt : ''}`;
 			div.innerHTML =
-				`<span class="nom">${item.n}</span>` +
-				`<span class="search-path" title="${fullPath}">${fullPath}</span>` +
+				`<span class="nom">${window.escapeHtml(item.n)}</span>` +
+				`<span class="search-path" title="${window.escapeHtml(fullPath)}">${window.escapeHtml(fullPath)}</span>` +
 				`<span class="copy-hint">${window.iconHtml('copy', 'ui-icon-sm')} copier</span>` +
-				`<div class="infos">${upperIcon}${badge}<span class="taille">${item.t} ${item.u}</span></div>`;
-			div.querySelector('.infos').prepend(createCopyPathButton(fileFullPath));
+				`<div class="infos">${upperIcon}${badge}<span class="taille">${window.escapeHtml(item.t)} ${window.escapeHtml(item.u)}</span></div>`;
+			const copyBtn = document.createElement('button');
+			copyBtn.type = 'button';
+			copyBtn.className = 'copy-path-btn';
+			copyBtn.title = 'Copier le chemin complet';
+			copyBtn.innerHTML = `${window.iconHtml('link', 'ui-icon-sm')} chemin`;
+			copyBtn.addEventListener('click', (e) => { e.stopPropagation(); window.copyText(fileFullPath, 'Chemin copié'); });
+			div.querySelector('.infos').prepend(copyBtn);
 			div.addEventListener('click', () =>
 			{
 				const nom = (item.n || '') + (rawExt ? '.' + rawExt : '');
@@ -572,15 +799,126 @@ function filterFiles()
 			frag.appendChild(div);
 		}
 	}
-
 	resultsEl.innerHTML = '';
 	resultsEl.appendChild(frag);
 	resultsEl.style.display = '';
 	contentEl.style.display = 'none';
-
 	countEl.innerHTML = `${window.iconHtml('search', 'ui-icon-sm')} ${partsSummary.join(' · ') || '0 résultat'}`;
 	countEl.style.display = '';
-	setLoadingState(false);
+	window.setLoadingState(false);
+}
+
+function filterFiles()
+{
+	const rawName = (document.getElementById('searchName')?.value || '').trim();
+	const scope = document.getElementById('searchScope')?.value || 'both';
+	const extFilter = (document.getElementById('searchExtension')?.value || '').toLowerCase();
+	const contentEl = document.getElementById('content');
+	const resultsEl = document.getElementById('search-results');
+	const countEl = document.getElementById('statVisibles');
+	if (!rawName && !extFilter)
+	{
+		if (resultsEl) { resultsEl.style.display = 'none'; resultsEl.innerHTML = ''; }
+		if (contentEl) contentEl.style.display = '';
+		if (countEl) countEl.style.display = 'none';
+		window.setLoadingState(false);
+		return;
+	}
+	const parsed = parseSearchQuery(rawName);
+	const jobId = ++searchJobId;
+	const worker = getSearchWorker();
+	if (worker)
+	{
+		worker.onmessage = (e) =>
+		{
+			if (e.data.jobId !== searchJobId) return;
+			renderSearchResults(e.data, scope, rawName);
+		};
+		worker.onerror = () =>
+		{
+			searchWorker = false;
+			filterFiles();
+		};
+		worker.postMessage({
+			jobId,
+			data: window.DATA || {},
+			parsed,
+			scope,
+			extFilter,
+			sortMode,
+			sortAsc,
+			maxResults: 500
+		});
+		return;
+	}
+	const searchFolders = scope === 'both' || scope === 'folder';
+	const searchFiles = scope === 'both' || scope === 'file';
+	const matchedFolders = new Map();
+	const matchedFiles = [];
+	let totalFilesMatches = 0;
+	const hasNameCriteria = parsed.terms.length > 0 || parsed.globExts.length > 0 ||
+		parsed.excludeExts.length > 0 || parsed.minBytes !== null ||
+		parsed.maxBytes !== null || parsed.pathTerms.length > 0;
+	for (const [rootLabel, lignes] of Object.entries(window.DATA || {}))
+	{
+		if (!Array.isArray(lignes)) continue;
+		const rootLower = String(rootLabel).toLowerCase();
+		if (searchFolders && hasNameCriteria && parsed.terms.every(t => rootLower.includes(t)) && parsed.pathTerms.every(p => rootLower.includes(p)))
+		{
+			matchedFolders.set(rootLabel, { label: rootLabel, path: rootLabel });
+		}
+		for (const item of lignes)
+		{
+			const rawExt = item.e || '';
+			const extLower = rawExt.toLowerCase();
+			const matchExt = extFilter === '' ? true : extFilter === '__noext__' ? extLower === '' : extLower === extFilter;
+			const fullPath = item.p ? `${rootLabel}/${item.p}` : rootLabel;
+			const fullPathLower = fullPath.toLowerCase();
+			if (searchFolders && hasNameCriteria && item.p)
+			{
+				let acc = rootLabel;
+				for (const part of item.p.split('/'))
+				{
+					const folderPath = `${acc}/${part}`;
+					const partLower = part.toLowerCase();
+					const folderPathLower = folderPath.toLowerCase();
+					if (parsed.terms.every(t => partLower.includes(t) || folderPathLower.includes(t)) &&
+						parsed.pathTerms.every(p => folderPathLower.includes(p)) &&
+						!matchedFolders.has(folderPath))
+					{
+						matchedFolders.set(folderPath, { label: part, path: folderPath });
+					}
+					acc = folderPath;
+				}
+			}
+			if (!searchFiles || !matchExt) continue;
+			const bytes = typeof item.s === 'number' ? item.s : toBytes(item.t, item.u);
+			if (parsed.minBytes !== null && bytes < parsed.minBytes) continue;
+			if (parsed.maxBytes !== null && bytes > parsed.maxBytes) continue;
+			if (parsed.globExts.length > 0 && !parsed.globExts.includes(extLower)) continue;
+			if (parsed.excludeExts.length > 0 && parsed.excludeExts.includes(extLower)) continue;
+			if (parsed.pathTerms.length > 0 && !parsed.pathTerms.every(p => fullPathLower.includes(p))) continue;
+			const nomLower = (item.n || '').toLowerCase();
+			const fullNameLower = rawExt ? `${nomLower}.${extLower}` : nomLower;
+			if (!parsed.terms.every(t => nomLower.includes(t) || fullNameLower.includes(t) || fullPathLower.includes(t))) continue;
+			totalFilesMatches++;
+			if (matchedFiles.length < 500) matchedFiles.push({ item, fullPath, bytes });
+		}
+	}
+	matchedFiles.sort((a, b) =>
+	{
+		if (sortMode === 'nom') return sortAsc ? (a.item.n || '').localeCompare(b.item.n || '') : (b.item.n || '').localeCompare(a.item.n || '');
+		if (sortMode === 'ext') return sortAsc ? (a.item.e || '').localeCompare(b.item.e || '') : (b.item.e || '').localeCompare(a.item.e || '');
+		if (sortMode === 'taille') return sortAsc ? (a.bytes - b.bytes) : (b.bytes - a.bytes);
+		return 0;
+	});
+
+	renderSearchResults({
+		totalFilesMatches,
+		totalFoldersMatches: matchedFolders.size,
+		folderList: searchFolders ? Array.from(matchedFolders.values()).slice(0, 500) : [],
+		matchedFiles
+	}, scope, rawName);
 }
 
 function setSortMode(mode, btn)
@@ -628,8 +966,8 @@ function sortFichiersInContainer(container)
 		}
 		else if (sortMode === 'taille')
 		{
-			const va = toMo(a.dataset.t, a.dataset.u);
-			const vb = toMo(b.dataset.t, b.dataset.u);
+			const va = parseFloat(a.dataset.s || '0');
+			const vb = parseFloat(b.dataset.s || '0');
 			return sortAsc ? va - vb : vb - va;
 		}
 		return 0;
@@ -637,32 +975,19 @@ function sortFichiersInContainer(container)
 	fichiers.forEach(f => f.parentElement.appendChild(f));
 }
 
-function toMo(val, unite)
-{
-	const n = parseFloat((val || '0').replace(',', '.'));
-	switch ((unite || '').toLowerCase())
-	{
-		case 'o':  return n / (1024 * 1024);
-		case 'ko': return n / 1024;
-		case 'mo': return n;
-		case 'go': return n * 1024;
-		case 'to': return n * 1024 * 1024;
-		default:   return n;
-	}
-}
-
 function afficherStats()
 {
 	let totalFichiers = 0;
 	let totalDossiers = 0;
-	let totalMo = 0;
-	for (const lignes of Object.values(DATA))
+	let totalBytes = 0;
+	for (const lignes of Object.values(window.DATA || {}))
 	{
+		if (!Array.isArray(lignes)) continue;
 		const arbre = {};
 		for (const item of lignes)
 		{
 			totalFichiers++;
-			totalMo += toMo(item.t, item.u);
+			totalBytes += typeof item.s === 'number' ? item.s : toBytes(item.t, item.u);
 			const parties = item.p ? item.p.split('/') : [];
 			let noeud = arbre;
 			for (const partie of parties)
@@ -672,11 +997,12 @@ function afficherStats()
 			}
 		}
 	}
+	const totalMo = totalBytes / (1024 * 1024);
 	let tailleStr;
-	if (totalMo < 1)				tailleStr = (totalMo * 1024).toFixed(1) + ' Ko';
-	else if (totalMo < 1024)		tailleStr = totalMo.toFixed(1) + ' Mo';
-	else if (totalMo < 1024*1024)	tailleStr = (totalMo / 1024).toFixed(2) + ' Go';
-	else							tailleStr = (totalMo / (1024*1024)).toFixed(2) + ' To';
+	if (totalMo < 1)               tailleStr = (totalBytes / 1024).toFixed(1) + ' Ko';
+	else if (totalMo < 1024)       tailleStr = totalMo.toFixed(1) + ' Mo';
+	else if (totalMo < 1024*1024)  tailleStr = (totalMo / 1024).toFixed(2) + ' Go';
+	else                           tailleStr = (totalMo / (1024*1024)).toFixed(2) + ' To';
 	document.getElementById('statFichiers').innerHTML = `${window.iconHtml('file', 'ui-icon-sm')} ${totalFichiers} fichiers`;
 	document.getElementById('statDossiers').innerHTML = `${window.iconHtml('folder', 'ui-icon-sm')} ${totalDossiers} dossiers`;
 	document.getElementById('statTaille').innerHTML   = `${window.iconHtml('floppy', 'ui-icon-sm')} ${tailleStr} total`;
