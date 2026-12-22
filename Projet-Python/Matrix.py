@@ -1,342 +1,22 @@
 #!/usr/bin/env python3
 
-import json
-import os
-import re
+import math
 import sys
-import time
 from fractions import Fraction
 
-_LINE_OPEN: list[bool] = [False]
+def log_info(msg):
+	print(f"\n[INFO] {msg}")
 
+def log_warning(msg):
+	print(f"\n[WARNING] {msg}", file=sys.stderr)
 
-def _write(*args: object, **kwargs: object) -> None:
-	if _LINE_OPEN[0]:
-		print()
-		_LINE_OPEN[0] = False
-	print(*args, **kwargs)
+def log_debug(msg):
+	print(f"\n[DEBUG] {msg}", file=sys.stderr)
 
-
-def _input(prompt: str) -> str:
-	if _LINE_OPEN[0]:
-		print()
-		_LINE_OPEN[0] = False
-	return input(prompt)
-
-
-class _ConsoleProgress:
-	def __init__(self, total: float | None, description: str = "") -> None:
-		self.total: float | None = total
-		self.done: float = 0
-		self.description: str = description
-		self._last: int = -1
-		self._length: int = 0
-
-	def __enter__(self) -> "_ConsoleProgress":
-		self._display(force=True)
-		return self
-
-	def __exit__(self, *exc: object) -> None:
-		self._display(force=True)
-		print()
-		_LINE_OPEN[0] = False
-
-	def advance(self, n: float = 1, description: str | None = None) -> None:
-		self.done += n
-		if description is not None:
-			self.description = description
-		self._display()
-
-	def set_value(self, done: float | None = None, total: float | None = None, description: str | None = None) -> None:
-		if done is not None:
-			self.done = done
-		if total is not None:
-			self.total = total
-		if description is not None:
-			self.description = description
-		self._display()
-
-	def _display(self, force: bool = False) -> None:
-		if self.total:
-			percent: int = int(min(self.done, self.total) * 100 / self.total)
-			if percent == self._last and not force:
-				return
-			self._last = percent
-			row: str = f"{self.description} : {percent:3d}% ({int(self.done)}/{int(self.total)})"
-		else:
-			row = f"{self.description} : {int(self.done)}"
-		if not _LINE_OPEN[0]:
-			self._length = 0
-		print("\r" + row.ljust(self._length), end="", flush=True)
-		self._length = len(row)
-		_LINE_OPEN[0] = True
-
-
-class _ConsoleMultiProgress:
-	def __init__(self, tasks: list[tuple[str, float]]) -> None:
-		self.tasks: list[list] = [[name, float(total), 0.0] for name, total in tasks]
-
-	def __enter__(self) -> "_ConsoleMultiProgress":
-		return self
-
-	def __exit__(self, *exc: object) -> None:
-		self._display()
-		print()
-		_LINE_OPEN[0] = False
-
-	def advance(self, index: int, n: float = 1) -> None:
-		task: list = self.tasks[index]
-		task[2] = min(task[1], task[2] + n)
-		self._display()
-
-	def finished(self) -> bool:
-		return all(t[2] >= t[1] for t in self.tasks)
-
-	def _display(self) -> None:
-		pieces: list[str] = [f"{name} {int(done * 100 / total) if total else 100:3d}%" for name, total, done in self.tasks]
-		print("\r" + " | ".join(pieces), end="", flush=True)
-		_LINE_OPEN[0] = True
-
-
-class _ConsoleStatus:
-	def __init__(self, message: str) -> None:
-		self.message: str = message
-
-	def __enter__(self) -> "_ConsoleStatus":
-		_write(f"{self.message} ...", flush=True)
-		return self
-
-	def __exit__(self, *exc: object) -> None:
-		pass
-
-	def update(self, message: str) -> None:
-		_write(f"{message} ...", flush=True)
-
-
-class ConsoleDisplay:
-	def __init__(self) -> None:
-		self.lang: str = "en"
-
-	def clear(self) -> None:
-		_write()
-
-	def banner(self, title: str, subtitle: str = "") -> None:
-		width: int = max(len(title), len(subtitle)) + 4
-		_write("=" * width)
-		_write(f"  {title}")
-		if subtitle:
-			_write(f"  {subtitle}")
-		_write("=" * width)
-		_write()
-
-	def section(self, title: str) -> None:
-		_write()
-		_write(f"--- {title} ---")
-
-	def info(self, message: str = "") -> None:
-		_write(message)
-
-	def muted(self, message: str) -> None:
-		_write(message)
-
-	def success(self, message: str) -> None:
-		_write(f"[OK] {message}")
-
-	def warning(self, message: str) -> None:
-		_write(f"[WARNING] {message}")
-
-	def error(self, message: str) -> None:
-		_write(f"[ERROR] {message}", file=sys.stderr)
-
-	def block(self, text: str, title: str | None = None) -> None:
-		if title:
-			_write(f"[{title}]")
-		_write(text)
-		_write()
-
-	def key_values(self, pairs: list[tuple[str, object]], title: str | None = None) -> None:
-		if title:
-			_write(f"[{title}]")
-		width: int = max((len(str(key)) for key, _ in pairs), default=0)
-		for key, value in pairs:
-			_write(f"  {str(key):<{width}} : {value}")
-		_write()
-
-	def table(self, columns: list[str], rows: list[list[object]], title: str | None = None) -> None:
-		columns = [str(c) for c in columns]
-		cells: list[list[str]] = [[str(c) for c in row] for row in rows]
-		widths: list[int] = [len(c) for c in columns]
-		for row in cells:
-			for i, c in enumerate(row):
-				if i < len(widths):
-					widths[i] = max(widths[i], len(c))
-		if title:
-			_write(title)
-		_write(" | ".join(c.ljust(widths[i]) for i, c in enumerate(columns)))
-		_write("-+-".join("-" * w for w in widths))
-		for row in cells:
-			_write(" | ".join(c.ljust(widths[i]) if i < len(widths) else c for i, c in enumerate(row)))
-		_write()
-
-	def tree(self, root: str, children: list) -> None:
-		self._tree(children, "")
-
-	def _tree(self, children: list, prefix: str) -> None:
-		for i, child in enumerate(children):
-			last: bool = i == len(children) - 1
-			name: str = child[0] if isinstance(child, tuple) else str(child)
-			_write(f"{prefix}{'`-- ' if last else '|-- '}{name}")
-			if isinstance(child, tuple):
-				self._tree(child[1], prefix + ("    " if last else "|   "))
-
-	def code(self, text: str, language: str = "", title: str | None = None) -> None:
-		if title:
-			_write(f"[{title}]")
-		for number, row in enumerate(text.splitlines(), 1):
-			_write(f"{number:3d} | {row}")
-		_write()
-
-	def markdown(self, text: str) -> None:
-		_write(text)
-		_write()
-
-	def log(self, level: str, message: str) -> None:
-		_write(f"[{time.strftime('%H:%M:%S')}] {level:<8} {message}")
-
-	def ask(self, question: str, default: str | None = None) -> str | None:
-		suffix: str = f" [{default}]" if default else ""
-		try:
-			answer: str = _input(f"{question}{suffix} : ").strip()
-		except (EOFError, KeyboardInterrupt):
-			_write()
-			return None
-		return answer if answer else (default if default is not None else "")
-
-	def ask_path(self, question: str, default: str | None = None) -> str | None:
-		return self.ask(question, default)
-
-	def ask_number(self, question: str, default: float | None = None, integer: bool = True, minimum: float | None = None, maximum: float | None = None) -> float | int | None:
-		while True:
-			raw_value: str | None = self.ask(question, None if default is None else str(default))
-			if raw_value is None:
-				return None
-			try:
-				value: float | int = int(raw_value) if integer else float(raw_value)
-			except ValueError:
-				_write("  Invalid value, try again.")
-				continue
-			if minimum is not None and value < minimum:
-				_write(f"  Value must be >= {minimum}.")
-				continue
-			if maximum is not None and value > maximum:
-				_write(f"  Value must be <= {maximum}.")
-				continue
-			return value
-
-	def confirm(self, question: str, default: bool = False) -> bool | None:
-		hint: str = "Y/n" if default else "y/N"
-		while True:
-			try:
-				answer: str = _input(f"{question} ({hint}) : ").strip().lower()
-			except (EOFError, KeyboardInterrupt):
-				_write()
-				return None
-			if not answer:
-				return default
-			if answer in ("y", "yes", "o", "oui"):
-				return True
-			if answer in ("n", "no", "non"):
-				return False
-			_write("  Answer y or n.")
-
-	def choose(self, question: str, options: list[str], default: str | None = None) -> str | None:
-		if not options:
-			return None
-		_write(question)
-		for i, option in enumerate(options, 1):
-			_write(f"  {i}. {option}")
-		default_index: int | None = options.index(default) + 1 if default in options else None
-		while True:
-			try:
-				raw_value: str = _input(f"Your choice (1-{len(options)})" + (f" [{default_index}]" if default_index else "") + " : ").strip()
-			except (EOFError, KeyboardInterrupt):
-				_write()
-				return None
-			if not raw_value and default_index:
-				return options[default_index - 1]
-			if raw_value.isdigit() and 1 <= int(raw_value) <= len(options):
-				return options[int(raw_value) - 1]
-			_write("  Invalid choice.")
-
-	def choose_many(self, question: str, options: list[str], checked: list[str] | None = None) -> list[str] | None:
-		_write(question)
-		for i, option in enumerate(options, 1):
-			mark: str = "*" if checked and option in checked else " "
-			_write(f"  {i}. [{mark}] {option}")
-		while True:
-			try:
-				raw_value: str = _input("Comma-separated numbers (empty = default selection, 'all' = everything): ").strip().lower()
-			except (EOFError, KeyboardInterrupt):
-				_write()
-				return None
-			if not raw_value:
-				return list(checked or [])
-			if raw_value in ("all", "tout", "*"):
-				return list(options)
-			try:
-				indices: list[int] = [int(x) for x in raw_value.replace(" ", "").split(",") if x]
-			except ValueError:
-				_write("  Invalid input.")
-				continue
-			if all(1 <= i <= len(options) for i in indices):
-				return [options[i - 1] for i in dict.fromkeys(indices)]
-			_write("  Number out of range.")
-
-	def pause(self, message: str = "Press Enter to continue...") -> None:
-		try:
-			_input(f"\n{message}")
-		except (EOFError, KeyboardInterrupt):
-			_write()
-
-	def progress(self, total: float | None, description: str = "") -> _ConsoleProgress:
-		return _ConsoleProgress(total, description)
-
-	def multi_progress(self, tasks: list[tuple[str, float]]) -> _ConsoleMultiProgress:
-		return _ConsoleMultiProgress(tasks)
-
-	def status(self, message: str) -> _ConsoleStatus:
-		return _ConsoleStatus(message)
-
-
-def load_display() -> ConsoleDisplay:
-	simple_console: ConsoleDisplay = ConsoleDisplay()
-	if "--no-ui" in sys.argv:
-		sys.argv.remove("--no-ui")
-		return simple_console
-	if os.environ.get("PROJECT_NO_UI", "").strip() not in ("", "0"):
-		return simple_console
-	folder: str = os.path.dirname(os.path.abspath(__file__))
-	if folder not in sys.path:
-		sys.path.insert(0, folder)
-	if not os.path.isfile(os.path.join(folder, "display_layer.py")):
-		return simple_console
-	try:
-		import display_layer
-		return display_layer.create_display(simple_console) or simple_console
-	except Exception as exc:
-		missing: str | None = getattr(exc, "name", None) if isinstance(exc, ImportError) else None
-		if missing:
-			simple_console.muted(f"display_layer.py not loaded: the '{missing}' module is missing (pip install rich questionary).")
-		else:
-			simple_console.muted(f"display_layer.py not loaded: {exc}")
-		simple_console.muted("Plain console display used (add --no-ui to hide this message).")
-		return simple_console
-
-
-ui: ConsoleDisplay = load_display()
+def log_error(msg):
+	print(f"\n[ERROR] {msg}", file=sys.stderr)
 
 _SP = None
-
 
 def _sp():
 	global _SP
@@ -345,15 +25,13 @@ def _sp():
 		_SP = sp
 	return _SP
 
-
 def _is_complex_tuple(val):
 	return isinstance(val, tuple) and len(val) == 2
 
-
 def _validate_real_float(x):
-	if x != x or abs(x) == float("inf"):
+	# math.isfinite (en C) remplace x != x ou abs(x) == inf
+	if not math.isfinite(x):
 		raise ValueError("NaN and infinite values are not allowed.")
-
 
 def _fraction_if_rational(expr):
 	sp = _sp()
@@ -363,12 +41,10 @@ def _fraction_if_rational(expr):
 		return Fraction(int(expr.p), int(expr.q))
 	return expr
 
-
 def _strict_positive_int(val, msg):
 	if isinstance(val, bool) or not isinstance(val, int) or val <= 0:
 		raise ValueError(msg)
 	return val
-
 
 def _expr_to_exact(expr):
 	sp = _sp()
@@ -376,10 +52,8 @@ def _expr_to_exact(expr):
 		raise ValueError("NaN and infinite values are not allowed.")
 	return _fraction_if_rational(expr)
 
-
 def _is_sympy(val):
 	return _SP is not None and isinstance(val, _SP.Basic)
-
 
 def to_exact_val(val):
 	if isinstance(val, bool):
@@ -419,26 +93,22 @@ def to_exact_val(val):
 		return _expr_to_exact(expr)
 	raise TypeError(f"Unsupported type: {type(val).__name__}")
 
-
 def to_sympy(val):
-	v = to_exact_val(val)
+	v = val if isinstance(val, Fraction) else to_exact_val(val)
 	if isinstance(v, Fraction):
 		return _sp().Rational(v.numerator, v.denominator)
 	return v
-
 
 def _is_zero_norm(v):
 	if isinstance(v, Fraction):
 		return v == 0
 	return bool(_sp().simplify(v) == 0)
 
-
 def _is_zero(val):
-	return _is_zero_norm(to_exact_val(val))
-
+	return _is_zero_norm(val if isinstance(val, Fraction) else to_exact_val(val))
 
 def _pivot_key(val):
-	v = to_exact_val(val)
+	v = val if isinstance(val, Fraction) else to_exact_val(val)
 	if _is_zero_norm(v):
 		return (-1, 0.0)
 	if isinstance(v, Fraction):
@@ -451,9 +121,14 @@ def _pivot_key(val):
 			pass
 	return (1, -float(sp.count_ops(v)))
 
-
 def _scalar_op(a, b, f_op, sp_op, division=False):
-	va, vb = to_exact_val(a), to_exact_val(b)
+	# Fast-path sans re-validation si a et b sont déjà des Fraction
+	if isinstance(a, Fraction) and isinstance(b, Fraction):
+		if division and b == 0:
+			raise ZeroDivisionError("Division by zero.")
+		return f_op(a, b)
+	va = a if isinstance(a, Fraction) else to_exact_val(a)
+	vb = b if isinstance(b, Fraction) else to_exact_val(b)
 	if isinstance(va, Fraction) and isinstance(vb, Fraction):
 		if division and vb == 0:
 			raise ZeroDivisionError("Division by zero.")
@@ -464,29 +139,33 @@ def _scalar_op(a, b, f_op, sp_op, division=False):
 		raise ZeroDivisionError("Division by zero.")
 	return _fraction_if_rational(sp.simplify(sp_op(sa, sb)))
 
-
 def _c_add(a, b):
+	if isinstance(a, Fraction) and isinstance(b, Fraction):
+		return a + b
 	return _scalar_op(a, b, lambda x, y: x + y, lambda x, y: x + y)
 
-
 def _c_sub(a, b):
+	if isinstance(a, Fraction) and isinstance(b, Fraction):
+		return a - b
 	return _scalar_op(a, b, lambda x, y: x - y, lambda x, y: x - y)
 
-
 def _c_mult(a, b):
+	if isinstance(a, Fraction) and isinstance(b, Fraction):
+		return a * b
 	return _scalar_op(a, b, lambda x, y: x * y, lambda x, y: x * y)
 
-
 def _c_div(a, b):
+	if isinstance(a, Fraction) and isinstance(b, Fraction):
+		if b == 0:
+			raise ZeroDivisionError("Division by zero.")
+		return a / b
 	return _scalar_op(a, b, lambda x, y: x / y, lambda x, y: x / y, division=True)
 
-
 def fmt_val(val):
-	v = to_exact_val(val)
+	v = val if isinstance(val, Fraction) else to_exact_val(val)
 	if isinstance(v, Fraction):
 		return str(v.numerator) if v.denominator == 1 else f"{v.numerator}/{v.denominator}"
 	return str(v).replace("**", "^").replace("*", "") if v.is_Atom else str(v)
-
 
 def validate_scalar(val, name="scalar", allow_zero=True):
 	v = to_exact_val(val)
@@ -494,14 +173,11 @@ def validate_scalar(val, name="scalar", allow_zero=True):
 		raise ZeroDivisionError(f"The parameter '{name}' cannot be zero.")
 	return v
 
-
 def _matrix(l, c, fill):
 	return [[fill(i, j) for j in range(c)] for i in range(l)]
 
-
 def _dimensions(mat):
 	return len(mat), len(mat[0])
-
 
 def validate_matrix_2d(M, name="M"):
 	if _is_sympy(M) and hasattr(M, "rows") and hasattr(M, "cols"):
@@ -515,7 +191,6 @@ def validate_matrix_2d(M, name="M"):
 		raise ValueError(f"'{name}' must be a non-empty rectangular 2D matrix.")
 	return _matrix(len(M), nb_cols, lambda i, j: to_exact_val(M[i][j]))
 
-
 def validate_square_matrix(M, name="M"):
 	mat = validate_matrix_2d(M, name=name)
 	l, c = _dimensions(mat)
@@ -523,11 +198,12 @@ def validate_square_matrix(M, name="M"):
 		raise ValueError(f"'{name}' must be a square matrix (got {(l, c)}).")
 	return mat
 
-
 def identity(n):
 	_strict_positive_int(n, "The identity matrix size must be a strictly positive integer.")
-	return _matrix(n, n, lambda i, j: Fraction(1, 1) if i == j else Fraction(0, 1))
-
+	return [
+		[Fraction(1, 1) if i == j else Fraction(0, 1) for j in range(n)]
+		for i in range(n)
+	]
 
 def _elementwise_op(A, B, op, op_name):
 	mat_A = validate_matrix_2d(A, "A")
@@ -536,16 +212,13 @@ def _elementwise_op(A, B, op, op_name):
 	if dim_A != dim_B:
 		raise ValueError(f"Incompatible dimensions for {op_name} : {dim_A} and {dim_B}.")
 	l, c = dim_A
-	return _matrix(l, c, lambda i, j: op(mat_A[i][j], mat_B[i][j]))
-
+	return [[op(mat_A[i][j], mat_B[i][j]) for j in range(c)] for i in range(l)]
 
 def add(A, B):
 	return _elementwise_op(A, B, _c_add, "addition")
 
-
 def sub(A, B):
 	return _elementwise_op(A, B, _c_sub, "subtraction")
-
 
 def mult(A, B=None, scalar=None):
 	mat_A = validate_matrix_2d(A, "A")
@@ -554,20 +227,31 @@ def mult(A, B=None, scalar=None):
 	factor = Fraction(1, 1) if scalar is None else validate_scalar(scalar, "scalar")
 	l, c = _dimensions(mat_A)
 	if B is None:
-		return _matrix(l, c, lambda i, j: _c_mult(mat_A[i][j], factor))
+		return [[_c_mult(mat_A[i][j], factor) for j in range(c)] for i in range(l)]
 	mat_B = validate_matrix_2d(B, "B")
 	n, m = _dimensions(mat_B)
 	if c != n:
 		raise ValueError(f"Incompatible dimensions for matrix multiplication: {(l, c)} and {(n, m)}.")
 
-	def product(i, j):
-		total_sum = Fraction(0, 1)
-		for k in range(c):
-			total_sum = _c_add(total_sum, _c_mult(mat_A[i][k], mat_B[k][j]))
-		return _c_mult(total_sum, factor)
-
-	return _matrix(l, m, product)
-
+	# Transposition locale pour un meilleur accès mémoire cache
+	mat_BT = list(zip(*mat_B))
+	out = []
+	for i in range(l):
+		row_A = mat_A[i]
+		row_out = []
+		for j in range(m):
+			col_B = mat_BT[j]
+			if all(isinstance(x, Fraction) for x in row_A) and all(isinstance(y, Fraction) for y in col_B) and isinstance(factor, Fraction):
+				# math.fsum est pour float ; pour Fraction, somme directe en C-level loop
+				total_sum = sum((row_A[k] * col_B[k] for k in range(c)), Fraction(0, 1))
+				row_out.append(total_sum * factor)
+			else:
+				total_sum = Fraction(0, 1)
+				for k in range(c):
+					total_sum = _c_add(total_sum, _c_mult(row_A[k], col_B[k]))
+				row_out.append(_c_mult(total_sum, factor))
+		out.append(row_out)
+	return out
 
 def power(M, n):
 	if isinstance(n, bool) or not isinstance(n, int):
@@ -580,13 +264,12 @@ def power(M, n):
 	base = inverse(mat) if n < 0 else mat
 	exp = abs(n)
 	while exp > 0:
-		if exp % 2 == 1:
+		if exp & 1:
 			result = mult(result, base)
-		exp //= 2
+		exp >>= 1
 		if exp > 0:
 			base = mult(base, base)
 	return result
-
 
 def div(A, B=None, scalar=None):
 	mat_A = validate_matrix_2d(A, "A")
@@ -595,7 +278,7 @@ def div(A, B=None, scalar=None):
 	if scalar is not None:
 		s = validate_scalar(scalar, "scalar", allow_zero=False)
 		l, c = _dimensions(mat_A)
-		return _matrix(l, c, lambda i, j: _c_div(mat_A[i][j], s))
+		return [[_c_div(mat_A[i][j], s) for j in range(c)] for i in range(l)]
 	if B is None:
 		raise ValueError("You must provide a matrix 'B' or a 'scalar'.")
 	mat_B = validate_square_matrix(B, "B")
@@ -605,27 +288,23 @@ def div(A, B=None, scalar=None):
 		raise ValueError(f"Incompatible dimensions for matrix division: {_dimensions(mat_A)} and {(n_B, n_B)}.")
 	return mult(mat_A, inverse(mat_B))
 
-
 def display_matrix(title, M, sep=None):
 	if isinstance(M, (int, float, complex, Fraction)) or _is_complex_tuple(M) or _is_sympy(M):
-		ui.info()
-		ui.success(f"{title} : {fmt_val(M)}")
+		log_info(f"\n{title} : {fmt_val(M)}")
 		return
 	arr = validate_matrix_2d(M, title)
 	l, c = _dimensions(arr)
 	cells = [[fmt_val(x) for x in row] for row in arr]
 	widths = [max(len(cells[i][j]) for i in range(l)) for j in range(c)]
-	text_lines = []
+	print(f"\n[{title}]")
 	for row in cells:
 		parts = []
 		for j, val in enumerate(row):
 			if sep is not None and j == sep:
 				parts.append("|")
 			parts.append(val.rjust(widths[j]))
-		text_lines.append(f"[ {'  '.join(parts)} ]")
-	ui.info()
-	ui.block("\n".join(text_lines), title=title)
-
+		print(f"[ {'  '.join(parts)} ]")
+	print()
 
 def submatrix(m, row, col):
 	mat = validate_matrix_2d(m, "m")
@@ -636,11 +315,9 @@ def submatrix(m, row, col):
 		raise IndexError(f"Indices ({row}, {col}) out of range for a matrix of size {(l, c)}.")
 	return [[mat[i][j] for j in range(c) if j != col] for i in range(l) if i != row]
 
-
 def _check_max_dim(n, max_dim):
 	if max_dim is not None and n > max_dim:
 		raise ValueError(f"Dimension {n} above the limit ({max_dim}).")
-
 
 def det(M, max_dim=None):
 	mat = validate_square_matrix(M, "M")
@@ -650,6 +327,30 @@ def det(M, max_dim=None):
 		return mat[0][0]
 	if n == 2:
 		return _c_sub(_c_mult(mat[0][0], mat[1][1]), _c_mult(mat[1][0], mat[0][1]))
+
+	# Élimination de Gauss en O(n^3) pour les matrices purement Fraction
+	if all(isinstance(mat[i][j], Fraction) for i in range(n) for j in range(n)):
+		B = [list(row) for row in mat]
+		sign = 1
+		for col in range(n):
+			pivot_row = max(range(col, n), key=lambda r: abs(B[r][col]))
+			if B[pivot_row][col] == 0:
+				return Fraction(0, 1)
+			if pivot_row != col:
+				B[col], B[pivot_row] = B[pivot_row], B[col]
+				sign = -sign
+			pivot = B[col][col]
+			for i in range(col + 1, n):
+				if B[i][col] != 0:
+					factor = B[i][col] / pivot
+					row_i = B[i]
+					row_p = B[col]
+					for j in range(col + 1, n):
+						row_i[j] -= factor * row_p[j]
+		diag_prod = math.prod((B[i][i] for i in range(n)), start=Fraction(sign, 1))
+		return diag_prod
+
+	# Repli symbolique (Laplace) si présence d'expressions SymPy
 	total = Fraction(0, 1)
 	for l in range(n):
 		coeff = mat[l][0]
@@ -659,31 +360,34 @@ def det(M, max_dim=None):
 			total = _c_add(total, _c_mult(_c_mult(sign, coeff), minor))
 	return _fraction_if_rational(_sp().simplify(to_sympy(total))) if _is_sympy(total) else total
 
-
 def cof(M, max_dim=None):
 	mat = validate_square_matrix(M, "M")
 	n, _ = _dimensions(mat)
 	_check_max_dim(n, max_dim)
 	if n == 1:
-		return _matrix(1, 1, lambda i, j: Fraction(1, 1))
+		return [[Fraction(1, 1)]]
 	if n == 2:
 		a, b = mat[0][0], mat[0][1]
 		c_val, d_val = mat[1][0], mat[1][1]
-		values = [d_val, _c_mult(Fraction(-1, 1), c_val), _c_mult(Fraction(-1, 1), b), a]
-		return _matrix(2, 2, lambda i, j: values[i * 2 + j])
-
-	def cofactor(l, c):
-		sign = Fraction(-1 if (l + c) % 2 else 1, 1)
-		minor = det(submatrix(mat, l, c), max_dim=max_dim)
-		return _c_mult(sign, minor)
-	return _matrix(n, n, cofactor)
-
+		return [
+			[d_val, _c_mult(Fraction(-1, 1), c_val)],
+			[_c_mult(Fraction(-1, 1), b), a],
+		]
+	return [
+		[
+			_c_mult(
+				Fraction(-1 if (l + c) % 2 else 1, 1),
+				det(submatrix(mat, l, c), max_dim=max_dim),
+			)
+			for c in range(n)
+		]
+		for l in range(n)
+	]
 
 def transpose(M):
 	mat = validate_matrix_2d(M, "M")
 	l, c = _dimensions(mat)
-	return _matrix(c, l, lambda j, i: mat[i][j])
-
+	return [[mat[i][j] for i in range(l)] for j in range(c)]
 
 def inverse(M):
 	mat = validate_square_matrix(M, "M")
@@ -693,7 +397,6 @@ def inverse(M):
 	if any(_is_zero_norm(reduced[i][i]) for i in range(n)):
 		raise ValueError("The matrix is not invertible (zero determinant).")
 	return [row[n:] for row in reduced]
-
 
 def _generic_pivot(M, system_columns=None, reduce_full=False):
 	mat = validate_matrix_2d(M, "M")
@@ -725,7 +428,10 @@ def _generic_pivot(M, system_columns=None, reduce_full=False):
 		for i in target_rows:
 			if not _is_zero_norm(B[i][col]):
 				factor = _c_div(B[i][col], pivot)
-				B[i] = [_c_sub(B[i][j], _c_mult(factor, B[pivot_index][j])) for j in range(c)]
+				row_i = B[i]
+				row_p = B[pivot_index]
+				for j in range(c):
+					row_i[j] = _c_sub(row_i[j], _c_mult(factor, row_p[j]))
 		pivot_index += 1
 	for i in range(l):
 		for j in range(c):
@@ -734,23 +440,16 @@ def _generic_pivot(M, system_columns=None, reduce_full=False):
 				B[i][j] = _fraction_if_rational(_sp().simplify(val))
 	return B, (nb_cols if nb_cols < c else None)
 
-
 def gauss(M, system_columns=None):
 	return _generic_pivot(M, system_columns=system_columns, reduce_full=False)
-
 
 def gauss_jordan(M, system_columns=None):
 	return _generic_pivot(M, system_columns=system_columns, reduce_full=True)
 
-
 def fast_factorial(m: int) -> int:
-	if isinstance(m, bool) or not isinstance(m, int) or m < 0:
+	if isinstance(m, bool):
 		raise ValueError("m must be a non-negative integer.")
-	res = 1
-	for i in range(2, m + 1):
-		res *= i
-	return res
-
+	return math.factorial(m)
 
 def k_choose_n_factored_base(n, k: int, factor_tail: bool = True):
 	if not isinstance(k, int) or isinstance(k, bool):
@@ -760,22 +459,20 @@ def k_choose_n_factored_base(n, k: int, factor_tail: bool = True):
 	if k == 0:
 		return Fraction(1, 1)
 	n_exact = to_exact_val(n)
-	fact_k = fast_factorial(k)
 	if isinstance(n_exact, Fraction):
-		prod_num = Fraction(1, 1)
-		for i in range(k):
-			prod_num *= (n_exact - Fraction(i, 1))
-		return prod_num / Fraction(fact_k, 1)
+		if n_exact.denominator == 1 and n_exact >= 0:
+			# math.comb en C pour les entiers naturels
+			return Fraction(math.comb(n_exact.numerator, k), 1)
+		prod_num = math.prod((n_exact - i for i in range(k)), start=Fraction(1, 1))
+		return prod_num / Fraction(math.factorial(k), 1)
 	sp = _sp()
 	n_sym = to_sympy(n_exact)
-	prod_num = sp.Integer(1)
-	for i in range(k):
-		prod_num *= n_sym - i
+	fact_k = math.factorial(k)
+	prod_num = math.prod((n_sym - i for i in range(k)), start=sp.Integer(1))
 	expr = sp.Mul(sp.Rational(1, fact_k), prod_num, evaluate=False)
 	if factor_tail:
 		return _fraction_if_rational(sp.factor(expr))
 	return _fraction_if_rational(sp.simplify(expr) if not n_sym.is_Symbol else expr)
-
 
 def matrix_nilpotency_index(N, max_k=None):
 	mat = validate_square_matrix(N, "N")
@@ -788,7 +485,6 @@ def matrix_nilpotency_index(N, max_k=None):
 			return k
 	return None
 
-
 def symbolic_power_n(A, sym_n=None, max_k=None):
 	sp = _sp()
 	if sym_n is None:
@@ -800,7 +496,7 @@ def symbolic_power_n(A, sym_n=None, max_k=None):
 		N = sub(mat, mult(identity(n), scalar=lam))
 		idx = matrix_nilpotency_index(N, max_k=max_k)
 		if idx is not None:
-			result = _matrix(n, n, lambda i, j: Fraction(0, 1))
+			result = [[Fraction(0, 1) for _ in range(n)] for _ in range(n)]
 			lam_sym = to_sympy(lam)
 			for k in range(idx):
 				coeff_binom = to_sympy(k_choose_n_factored_base(sym_n, k))
@@ -814,29 +510,26 @@ def symbolic_power_n(A, sym_n=None, max_k=None):
 	except Exception as exc:
 		raise ValueError(f"Cannot compute A^n symbolically: {exc}") from exc
 
-
 def _read_input(message):
-	answer = ui.ask(message.rstrip(" :"))
-	if answer is None:
+	try:
+		return input(f"{message.rstrip(' :')} : ")
+	except (EOFError, KeyboardInterrupt):
+		log_warning("user-stopped program.")
 		sys.exit(0)
-	return answer
-
 
 def _ask_int(message):
 	while True:
 		try:
 			return int(_read_input(message).strip())
 		except ValueError:
-			ui.error("Invalid integer.")
-
+			log_error("Invalid integer.")
 
 def _ask_positive_int(message):
 	while True:
 		val = _ask_int(message)
 		if val > 0:
 			return val
-		ui.error("Integer > 0 required.")
-
+		log_error("Integer > 0 required.")
 
 def input_matrix_manually(name="M", l=None, c=None):
 	if l is None and c is None:
@@ -846,22 +539,21 @@ def input_matrix_manually(name="M", l=None, c=None):
 		l = _ask_positive_int(f"Rows {name} : ")
 	elif c is None:
 		c = _ask_positive_int(f"Columns {name} : ")
-	ui.section(f"{name} ({l}x{c}) | '1 -2 3/4' or '1+2*i, 0, a'")
+	print(f"\n--- {name} ({l}x{c}) | '1 -2 3/4' or '1+2*i, 0, a' ---")
 	rows = []
 	for i in range(l):
 		while True:
 			raw_line = _read_input(f"L{i + 1}/{l} : ").strip()
 			elements = [el.strip() for el in (raw_line.split(",") if "," in raw_line else raw_line.split()) if el.strip()]
 			if len(elements) != c:
-				ui.error(f"Expected {c}, got {len(elements)}.")
+				log_error(f"Expected {c}, got {len(elements)}.")
 				continue
 			try:
 				rows.append([to_exact_val(el) for el in elements])
 				break
 			except Exception as exc:
-				ui.error(f"{exc}")
+				log_error(f"{exc}")
 	return validate_matrix_2d(rows, name=name)
-
 
 def _ask_scalar(name="k", allow_zero=True):
 	while True:
@@ -869,20 +561,7 @@ def _ask_scalar(name="k", allow_zero=True):
 		try:
 			return validate_scalar(user_input, name=name, allow_zero=allow_zero)
 		except Exception as exc:
-			ui.error(f"{exc}")
-
-
-def _ask_separator_columns(nb_cols):
-	if nb_cols <= 1:
-		return None
-	answer = _read_input(f"Columns left of '|' (Enter = none, 1..{nb_cols - 1}) : ").strip()
-	if not answer:
-		return None
-	val = int(answer)
-	if not (1 <= val < nb_cols):
-		raise ValueError(f"Separator between 1 and {nb_cols - 1} required.")
-	return val
-
+			log_error(f"{exc}")
 
 def run_menu_operation(choice):
 	if choice in {"1", "2"}:
@@ -895,7 +574,7 @@ def run_menu_operation(choice):
 		else:
 			display_matrix("A - B", sub(A, B))
 	elif choice == "3":
-		ui.section("[mult] 1: A * B | 2: A * k")
+		print("\n--- [mult] 1: A * B | 2: A * k ---")
 		sub_choice = _read_input("Mode : ").strip()
 		if sub_choice == "1":
 			l = _ask_positive_int("Number of rows of A: ")
@@ -911,9 +590,9 @@ def run_menu_operation(choice):
 			s = _ask_scalar("k", allow_zero=True)
 			display_matrix(f"A * ({fmt_val(s)})", mult(A, scalar=s))
 		else:
-			ui.error("Invalid mode.")
+			log_error("Invalid mode.")
 	elif choice == "4":
-		ui.section("[div] 1: A / B | 2: A / k")
+		print("\n--- [div] 1: A / B | 2: A / k ---")
 		sub_choice = _read_input("Mode : ").strip()
 		if sub_choice == "1":
 			A = input_matrix_manually("A")
@@ -924,49 +603,50 @@ def run_menu_operation(choice):
 			s = _ask_scalar("k", allow_zero=False)
 			display_matrix(f"A / ({fmt_val(s)})", div(A, scalar=s))
 		else:
-			ui.error("Invalid mode.")
+			log_error("Invalid mode.")
 	elif choice == "5":
-		ui.section("[power] A ^ k")
+		print("\n--- [power] A ^ k ---")
 		A = input_matrix_manually("A")
 		k = _ask_int("Exponent k: ")
 		display_matrix(f"A ^ ({k})", power(A, k))
 	elif choice == "6":
-		ui.section("[det] det(A)")
+		print("\n--- [det] det(A) ---")
 		A = input_matrix_manually("A")
 		display_matrix("det(A)", det(A))
 	elif choice == "7":
-		ui.section("[cof] cof(A)")
+		print("\n--- [cof] cof(A) ---")
 		A = input_matrix_manually("A")
 		display_matrix("cof(A)", cof(A))
 	elif choice == "8":
-		ui.section("[transpose] A ^ T")
+		print("\n--- [transpose] A ^ T ---")
 		A = input_matrix_manually("A")
 		display_matrix("A ^ T", transpose(A))
 	elif choice == "9":
-		ui.section("[inverse] A ^ (-1)")
+		print("\n--- [inverse] A ^ (-1) ---")
 		A = input_matrix_manually("A")
 		display_matrix("A ^ (-1)", inverse(A))
 	elif choice == "10":
-		ui.section("[gauss] Gaussian elimination")
+		print("\n--- [gauss] Gauss AX = B ---")
 		A = input_matrix_manually("A")
-		_, c = _dimensions(A)
-		sep_in = _ask_separator_columns(c)
-		g, sep = gauss(A, system_columns=sep_in)
+		n, _ = _dimensions(A)
+		B = input_matrix_manually("B", l=n, c=1)
+		augmented = [A[i] + B[i] for i in range(n)]
+		g, sep = gauss_jordan(augmented, system_columns=n)
 		display_matrix("Gauss", g, sep=sep)
 	elif choice == "11":
-		ui.section("[gauss_jordan] Gauss-Jordan")
+		print("\n--- [gauss_jordan] Gauss-Jordan [A | I] ---")
 		A = input_matrix_manually("A")
-		_, c = _dimensions(A)
-		sep_in = _ask_separator_columns(c)
-		gj, sep = gauss_jordan(A, system_columns=sep_in)
+		n, _ = _dimensions(A)
+		I = identity(n)
+		augmented = [A[i] + I[i] for i in range(n)]
+		gj, sep = gauss_jordan(augmented, system_columns=n)
 		display_matrix("Gauss-Jordan", gj, sep=sep)
 	elif choice == "12":
-		ui.section("[power_n] A ^ n")
+		print("\n--- [power_n] A ^ n ---")
 		A = input_matrix_manually("A")
 		An, method = symbolic_power_n(A)
-		ui.muted(f"Method: {method}")
+		log_info(f"Method: {method}")
 		display_matrix("A ^ n", An)
-
 
 MENU_OPERATIONS = [
 	("1", "add           --> A + B"),
@@ -978,28 +658,28 @@ MENU_OPERATIONS = [
 	("7", "cof           --> Cofactor matrix"),
 	("8", "transpose     --> Transpose"),
 	("9", "inverse       --> Inverse"),
-	("10", "gauss         --> Gaussian elimination"),
-	("11", "gauss_jordan  --> Gauss-Jordan"),
+	("10", "gauss         --> AX = B, [A | B --> I | X]"),
+	("11", "gauss_jordan  --> A | I --> I | A^(-1)"),
 	("12", "power_n       --> A ^ n"),
 	("0", "quit"),
 ]
 
-
 def main():
-	labels = [label for _, label in MENU_OPERATIONS]
 	while True:
-		ui.section("Operations menu")
-		label = ui.choose("Operation:", labels)
-		if label is None:
-			break
-		choice = MENU_OPERATIONS[labels.index(label)][0]
+		print("\n--- Operations menu ---")
+		for code, label in MENU_OPERATIONS:
+			print(f"  {code.strip():>2}. {label}")
+		choice = _read_input("Operation").strip()
 		if choice == "0":
 			break
+		valid_codes = {code for code, _ in MENU_OPERATIONS}
+		if choice not in valid_codes:
+			log_error("Invalid choice.")
+			continue
 		try:
 			run_menu_operation(choice)
 		except Exception as exc:
-			ui.error(str(exc))
-
+			log_error(f"{exc}")
 
 if __name__ == "__main__":
 	main()
