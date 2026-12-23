@@ -105,7 +105,7 @@ static int list_has_header(const StringList *files, const char *base_sub,
 
 static void ensure_deps_mk(const char *target_dir, char *out_path, size_t out_sz) {
 	char res_dir[4160];
-	snprintf(res_dir, sizeof(res_dir), "%s/_resource", target_dir);
+	snprintf(res_dir, sizeof(res_dir), "%s/_resources", target_dir);
 	if (mkdir(res_dir, 0755) != 0 && errno != EEXIST) {
 		fprintf(stderr, "Avertissement : impossible de créer %s\n", res_dir);
 	}
