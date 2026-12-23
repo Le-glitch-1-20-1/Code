@@ -1,37 +1,49 @@
-CC          := gcc
-CFLAGS      := -Wall -Wextra -Werror -Wunused -I include/
+TARGET_OS      := linux
+-include _resource/deps.mk
 
-SRC_DIR     := src
-OBJ_DIR     := o
-NAME        := ascii-art
+DEPS_CFLAGS    := -I include/
+DEPS_LDFLAGS   :=
+DEPS_LDLIBS    :=
 
-# Liste des .c
-SRC         := $(wildcard $(SRC_DIR)/*.c)
+SRC_DIR        := src
+OBJ_DIR        := o/$(TARGET_OS)
+NAME           := Ascii-art
 
-# Transformation en .o dans o/
-OBJ         := $(patsubst $(SRC_DIR)/%.c, $(OBJ_DIR)/%.o, $(SRC))
+SRC         := \
+	$(SRC_DIR)/display_utils.c \
+	$(SRC_DIR)/main.c
 
-# Règle par défaut
-all: $(NAME)
+OBJ         := \
+	$(OBJ_DIR)/display_utils.o \
+	$(OBJ_DIR)/main.o
 
-# Création de l'exécutable
-$(NAME): $(OBJ)
-	$(CC) $(CFLAGS) $(OBJ) -o $(NAME)
+CC         ?= gcc
+EXT        :=
+MKDIR_P    := mkdir -p
+RM_RF      := rm -rf
 
-# Compilation des .c vers .o dans o/
-$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c | $(OBJ_DIR)
+CFLAGS     += -Wall -Wextra -Werror -Wunused -MMD -MP $(DEPS_CFLAGS)
+LDFLAGS    += $(DEPS_LDFLAGS)
+LDLIBS     += $(DEPS_LDLIBS)
+
+TARGET     := $(NAME)$(EXT)
+
+all: $(TARGET)
+
+$(TARGET): $(OBJ)
+	$(CC) $(CFLAGS) $(OBJ) -o $@ $(LDFLAGS) $(LDLIBS)
+
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
+	@$(MKDIR_P) $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-# Création du dossier o/ si absent
-$(OBJ_DIR):
-	mkdir -p $(OBJ_DIR)
+-include $(OBJ:.o=.d)
 
-# Nettoyage
 clean:
-	rm -rf $(OBJ_DIR)
+	$(RM_RF) $(OBJ_DIR)
 
 fclean: clean
-	rm -f $(NAME)
+	rm -f $(TARGET)
 
 re: fclean all
 

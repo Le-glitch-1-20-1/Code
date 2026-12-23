@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/21 23:04:57 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/06/27 08:31:50 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/23 15:52:03 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,16 +18,24 @@ void	browser_scan_dir(const char *dirpath, char names[MAX_RLE][128],
 	DIR				*dir;
 	struct dirent	*e;
 	int				l;
+	int				dlen;
 
 	dir = opendir(dirpath);
 	if (!dir)
 		return ;
+	dlen = (int)strlen(dirpath);
 	e = readdir(dir);
 	while (e && *count < MAX_RLE)
 	{
 		l = (int)strlen(e->d_name);
-		if (l > 4 && strcmp(e->d_name + l - 4, ".rle") == 0)
-			snprintf(names[(*count)++], 128, "%s/%s", dirpath, e->d_name);
+		if (l > 4 && strcmp(e->d_name + l - 4, ".rle") == 0
+			&& dlen + 1 + l < 128)
+		{
+			memcpy(names[*count], dirpath, (size_t)dlen);
+			names[*count][dlen] = '/';
+			memcpy(names[*count] + dlen + 1, e->d_name, (size_t)l + 1);
+			(*count)++;
+		}
 		e = readdir(dir);
 	}
 	closedir(dir);
@@ -64,9 +72,9 @@ static void	str_tolower(const char *src, char *dst, int maxlen)
 
 static int	filter_match(const char *name, const char *search)
 {
-	char	dlow[128];
-	char	slow[64];
-	char	*slash;
+	char		dlow[128];
+	char		slow[64];
+	const char	*slash;
 
 	if (!search[0])
 		return (1);
