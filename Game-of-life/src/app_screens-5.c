@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/17 07:05:42 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/06/25 08:19:19 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 22:23:53 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -34,12 +34,14 @@ void	draw_screen_load(t_app *app)
 {
 	char	out_path[256];
 	bool	chosen;
+	bool	cancelled;
 
 	out_path[0] = 0;
-	chosen = ui_draw_load_browser(out_path, sizeof(out_path));
+	cancelled = false;
+	chosen = ui_draw_load_browser(out_path, sizeof(out_path), &cancelled);
 	if (chosen)
 		handle_load_chosen(app, out_path);
-	else if (IsKeyPressed(KEY_ESCAPE))
+	else if (cancelled || IsKeyPressed(KEY_ESCAPE))
 	{
 		app->running = false;
 		app->screen = SCREEN_GAME;
@@ -50,6 +52,10 @@ void	draw_frame_menu(t_app *app)
 {
 	t_menu_action	mact;
 
+	app->copy_select_mode = false;
+	app->copy_select_drag = false;
+	app->clear_select_mode = false;
+	app->clear_select_drag = false;
 	if (app->menu_just_opened)
 	{
 		app->menu_just_opened = false;
@@ -66,7 +72,7 @@ void	draw_frame_menu(t_app *app)
 	else if (mact == MENU_CREDITS)
 		app->screen = SCREEN_CREDITS;
 	else if (mact == MENU_QUIT)
-		CloseWindow();
+		app->should_quit = true;
 }
 
 void	draw_frame_screens(t_app *app)
@@ -83,7 +89,7 @@ void	draw_frame_screens(t_app *app)
 		draw_frame_menu(app);
 	else if (app->screen == SCREEN_KEYBINDS)
 	{
-		if (ui_draw_keybinds(&app->keys) || IsKeyPressed(KEY_ESCAPE))
+		if (ui_draw_keybinds(&app->keys))
 			app->screen = SCREEN_MENU;
 	}
 	else if (app->screen == SCREEN_CREDITS)

@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/21 23:06:59 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 17:45:34 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 21:59:36 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,12 +17,12 @@ void	toolbar_sim_icon(bool running, t_icon_draw *ic, const char **tip)
 	if (running)
 	{
 		*ic = icon_pause;
-		*tip = "Pause";
+		*tip = "Stop";
 	}
 	else
 	{
 		*ic = icon_play;
-		*tip = "Play";
+		*tip = "Run";
 	}
 }
 
@@ -51,12 +51,12 @@ t_ui_action	toolbar_sim(int *x, int pad, int bsz, bool running)
 	toolbar_sim_icon(running, &ic, &tip);
 	if (toolbar_btn(x, g, ic, tip))
 		act = UI_ACTION_PLAY;
-	if (act == UI_ACTION_NONE && toolbar_btn(x, g, icon_step, "Pas suivant"))
+	if (act == UI_ACTION_NONE && toolbar_btn(x, g, icon_step, "Step"))
 		act = UI_ACTION_STEP;
 	if (act == UI_ACTION_NONE && toolbar_btn(x, g, icon_clear,
-			"Effacer grille"))
+			"Clear grid"))
 		act = UI_ACTION_CLEAR;
-	if (act == UI_ACTION_NONE && toolbar_btn(x, g, icon_undo, "Annuler"))
+	if (act == UI_ACTION_NONE && toolbar_btn(x, g, icon_undo, "Undo"))
 		act = UI_ACTION_UNDO;
 	return (act);
 }
@@ -70,9 +70,9 @@ t_ui_action	toolbar_files(int *x, int pad, int bsz)
 	act = UI_ACTION_NONE;
 	DrawLine(*x + 3, pad + 2, *x + 3, pad + bsz - 2, ui_c_border());
 	*x += 12;
-	if (toolbar_btn(x, g, icon_save, "Sauvegarder"))
+	if (toolbar_btn(x, g, icon_save, "Save"))
 		act = UI_ACTION_OPEN_SAVE;
-	if (act == UI_ACTION_NONE && toolbar_btn(x, g, icon_load, "Charger RLE"))
+	if (act == UI_ACTION_NONE && toolbar_btn(x, g, icon_load, "Load"))
 		act = UI_ACTION_OPEN_LOAD;
 	return (act);
 }

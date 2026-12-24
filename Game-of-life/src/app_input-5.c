@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/17 07:13:54 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/06/23 15:33:51 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 23:03:38 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,7 +27,7 @@ void	handle_key_save(t_app *app)
 	app->running = false;
 	app->save_zone = (t_save_zone_state){0};
 	snprintf(app->save_zone.name_buf,
-		sizeof(app->save_zone.name_buf), "mon_pattern");
+		sizeof(app->save_zone.name_buf), "my_pattern");
 	app->screen = SCREEN_SAVE_ZONE;
 }
 

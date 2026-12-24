@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/21 23:01:17 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 15:02:15 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 22:08:56 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -101,6 +101,7 @@ typedef struct s_app
 	bool				running;
 	bool				was_running;
 	bool				menu_just_opened;
+	bool				should_quit;
 	float				speed;
 	float				tick_acc;
 	int					generation;
@@ -283,6 +284,7 @@ void	draw_rand_rect(t_rect r, t_camera2d_gol cam);
 void	draw_screen_random_sel(t_app *app);
 
 // app_undo.c
+void	recalc_pop_max(t_app *app);
 void	push_undo(t_app *app);
 void	pop_undo(t_app *app);
 

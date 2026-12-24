@@ -6,43 +6,125 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/17 07:20:27 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/06/23 23:05:35 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 23:45:36 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include "ui.h"
+
+typedef enum e_kb_display_layout
+{
+	KB_LAYOUT_AUTO = 0,
+	KB_LAYOUT_QWERTY,
+	KB_LAYOUT_AZERTY
+}	t_kb_display_layout;
+
+static t_kb_display_layout	g_kb_layout = KB_LAYOUT_AUTO;
 
 const t_kb_entry	g_kb_table[] = {
 {NULL, "Navigation", -1},
-{"Deplacer vue - Haut", NULL, (int)offsetof(t_key_config, pan_up)},
-{"Deplacer vue - Bas", NULL, (int)offsetof(t_key_config, pan_down)},
-{"Deplacer vue - Gauche", NULL, (int)offsetof(t_key_config, pan_left)},
-{"Deplacer vue - Droite", NULL, (int)offsetof(t_key_config, pan_right)},
+{"Pan View - Up", NULL, (int)offsetof(t_key_config, pan_up)},
+{"Pan View - Down", NULL, (int)offsetof(t_key_config, pan_down)},
+{"Pan View - Left", NULL, (int)offsetof(t_key_config, pan_left)},
+{"Pan View - Right", NULL, (int)offsetof(t_key_config, pan_right)},
 {NULL, "Simulation", -1},
 {"Play / Pause", NULL, (int)offsetof(t_key_config, toggle_play)},
-{"Pas suivant", NULL, (int)offsetof(t_key_config, step_once)},
-{"Effacer la grille", NULL, (int)offsetof(t_key_config, clear)},
-{"Vitesse +", NULL, (int)offsetof(t_key_config, speed_up)},
-{"Vitesse -", NULL, (int)offsetof(t_key_config, speed_down)},
-{NULL, "Outils", -1},
-{"Remplissage aleatoire", NULL, (int)offsetof(t_key_config, random)},
-{"Rotation pattern", NULL, (int)offsetof(t_key_config, rotate)},
-{"Annuler (Undo)", NULL, (int)offsetof(t_key_config, undo)},
-{"Copier zone", NULL, (int)offsetof(t_key_config, copy)},
-{"Effacer zone", NULL, (int)offsetof(t_key_config, clear_zone)},
-{"Coller", NULL, (int)offsetof(t_key_config, paste)},
-{NULL, "Vue", -1},
-{"Centrer la vue", NULL, (int)offsetof(t_key_config, center_view)},
-{"Grille on/off", NULL, (int)offsetof(t_key_config, toggle_grid)},
+{"Step Forward", NULL, (int)offsetof(t_key_config, step_once)},
+{"Clear Grid", NULL, (int)offsetof(t_key_config, clear)},
+{"Speed +", NULL, (int)offsetof(t_key_config, speed_up)},
+{"Speed -", NULL, (int)offsetof(t_key_config, speed_down)},
+{NULL, "Tools", -1},
+{"Random Fill", NULL, (int)offsetof(t_key_config, random)},
+{"Rotate Pattern", NULL, (int)offsetof(t_key_config, rotate)},
+{"Undo", NULL, (int)offsetof(t_key_config, undo)},
+{"Copy Zone", NULL, (int)offsetof(t_key_config, copy)},
+{"Clear Zone", NULL, (int)offsetof(t_key_config, clear_zone)},
+{"Paste", NULL, (int)offsetof(t_key_config, paste)},
+{NULL, "View", -1},
+{"Center View", NULL, (int)offsetof(t_key_config, center_view)},
+{"Grid on/off", NULL, (int)offsetof(t_key_config, toggle_grid)},
 {"HUD on/off", NULL, (int)offsetof(t_key_config, toggle_hud)},
-{"Debug chunks on/off", NULL,
+{"Chunk Debug on/off", NULL,
 	(int)offsetof(t_key_config, toggle_chunk_debug)},
-{"Theme suivant", NULL, (int)offsetof(t_key_config, next_theme)},
-{NULL, "Fichiers", -1},
-{"Modificateur", NULL, (int)offsetof(t_key_config, mod_save)},
-{"Sauvegarder zone", NULL, (int)offsetof(t_key_config, save)},
-{"Charger RLE", NULL, (int)offsetof(t_key_config, load)},
+{"Next Theme", NULL, (int)offsetof(t_key_config, next_theme)},
+{NULL, "Files", -1},
+{"Save Zone", NULL, (int)offsetof(t_key_config, save)},
+{"Load RLE", NULL, (int)offsetof(t_key_config, load)},
 };
+
+static bool	kb_layout_from_cmd(const char *cmd)
+{
+	FILE	*fp;
+	char	line[256];
+	bool	found;
+
+	fp = popen(cmd, "r");
+	if (!fp)
+		return (false);
+	found = false;
+	while (fgets(line, sizeof(line), fp))
+	{
+		if (strstr(line, "layout:")
+			&& (strstr(line, "fr") || strstr(line, "be")))
+		{
+			found = true;
+			break ;
+		}
+	}
+	pclose(fp);
+	return (found);
+}
+
+static bool	kb_is_azerty_active(void)
+{
+	const char	*env;
+
+	if (g_kb_layout == KB_LAYOUT_AZERTY)
+		return (true);
+	if (g_kb_layout == KB_LAYOUT_QWERTY)
+		return (false);
+	env = getenv("XKB_DEFAULT_LAYOUT");
+	if (env && (strstr(env, "fr") || strstr(env, "be")))
+		return (true);
+	env = getenv("LC_ALL");
+	if (!env || !env[0])
+		env = getenv("LANG");
+	if (env && (strstr(env, "fr_FR") || strstr(env, "fr_BE")))
+		return (true);
+	if (kb_layout_from_cmd("setxkbmap -query 2>/dev/null"))
+		return (true);
+	return (true);
+}
+
+static char	kname_azerty_letter(int k)
+{
+	if (k == KEY_Q)
+		return ('A');
+	if (k == KEY_W)
+		return ('Z');
+	if (k == KEY_A)
+		return ('Q');
+	if (k == KEY_Z)
+		return ('W');
+	return ((char)('A' + (k - KEY_A)));
+}
+
+const t_kb_entry	*kb_table_at(int idx)
+{
+	if (idx < 0 || idx >= KB_N)
+		return (NULL);
+	return (&g_kb_table[idx]);
+}
+
+int	kb_table_offset(int idx)
+{
+	if (idx < 0 || idx >= KB_N)
+		return (-1);
+	return (g_kb_table[idx].offset);
+}
 
 int	*kb_field(t_key_config *cfg, int offset)
 {
@@ -52,53 +134,130 @@ int	*kb_field(t_key_config *cfg, int offset)
 const char	*kname_mod(int k)
 {
 	if (k == KEY_SPACE)
-		return ("ESPACE");
+		return ("SPACE");
 	if (k == KEY_ESCAPE)
-		return ("ECHAP");
-	if (k == KEY_ENTER)
-		return ("ENTREE");
+		return ("ESC");
+	if (k == KEY_ENTER || k == KEY_KP_ENTER)
+		return ("ENTER");
 	if (k == KEY_TAB)
 		return ("TAB");
 	if (k == KEY_BACKSPACE)
-		return ("SUPPR");
-	if (k == KEY_LEFT_CONTROL)
-		return ("CTRL-G");
-	if (k == KEY_RIGHT_CONTROL)
-		return ("CTRL-D");
-	if (k == KEY_LEFT_SHIFT)
-		return ("MAJ-G");
-	if (k == KEY_RIGHT_SHIFT)
-		return ("MAJ-D");
-	if (k == KEY_LEFT_ALT)
-		return ("ALT-G");
-	if (k == KEY_RIGHT_ALT)
-		return ("ALT-D");
+		return ("BKSP");
+	if (k == KEY_INSERT)
+		return ("INS");
+	if (k == KEY_DELETE)
+		return ("DEL");
+	if (k == KEY_HOME)
+		return ("HOME");
+	if (k == KEY_END)
+		return ("END");
+	if (k == KEY_PAGE_UP)
+		return ("PGUP");
+	if (k == KEY_PAGE_DOWN)
+		return ("PGDN");
+	if (k == KEY_CAPS_LOCK)
+		return ("CAPS");
+	if (k == KEY_SCROLL_LOCK)
+		return ("SCRLK");
+	if (k == KEY_NUM_LOCK)
+		return ("NUMLK");
+	if (k == KEY_PRINT_SCREEN)
+		return ("PRTSC");
+	if (k == KEY_PAUSE)
+		return ("PAUSE");
+	if (k == KEY_MENU)
+		return ("MENU");
 	return (NULL);
 }
 
-const char	*kname_arrow(int k)
+static const char	*kname_sided_mod(int k)
+{
+	if (k == KEY_LEFT_SHIFT)
+		return ("L-SHIFT");
+	if (k == KEY_RIGHT_SHIFT)
+		return ("R-SHIFT");
+	if (k == KEY_LEFT_CONTROL)
+		return ("L-CTRL");
+	if (k == KEY_RIGHT_CONTROL)
+		return ("R-CTRL");
+	if (k == KEY_LEFT_ALT)
+		return ("L-ALT");
+	if (k == KEY_RIGHT_ALT)
+		return ("R-ALT");
+	if (k == KEY_LEFT_SUPER)
+		return ("L-SUPER");
+	if (k == KEY_RIGHT_SUPER)
+		return ("R-SUPER");
+	return (NULL);
+}
+
+static const char	*kname_arrow_and_pad(int k)
 {
 	if (k == KEY_UP)
-		return ("HAUT");
+		return ("UP");
 	if (k == KEY_DOWN)
-		return ("BAS");
+		return ("DOWN");
 	if (k == KEY_LEFT)
-		return ("GAUCHE");
+		return ("LEFT");
 	if (k == KEY_RIGHT)
-		return ("DROITE");
+		return ("RIGHT");
+	if (k == KEY_KP_ADD)
+		return ("KP+");
+	if (k == KEY_KP_SUBTRACT)
+		return ("KP-");
+	if (k == KEY_KP_MULTIPLY)
+		return ("KP*");
+	if (k == KEY_KP_DIVIDE)
+		return ("KP/");
+	if (k == KEY_KP_DECIMAL)
+		return ("KP.");
+	if (k == KEY_KP_EQUAL)
+		return ("KP=");
+	return (NULL);
+}
+
+static const char	*kname_punct(int k, char *buf, bool azerty)
+{
+	if (azerty && k == KEY_SEMICOLON)
+		return ("M");
+	if (azerty && k == KEY_M)
+		return (",");
+	if (k == KEY_APOSTROPHE)
+		return ("'");
+	if (k == KEY_COMMA)
+		return (",");
+	if (k == KEY_MINUS)
+		return ("-");
+	if (k == KEY_PERIOD)
+		return (".");
+	if (k == KEY_SLASH)
+		return ("/");
+	if (k == KEY_SEMICOLON)
+		return (";");
+	if (k == KEY_EQUAL)
+		return ("=");
+	if (k == KEY_LEFT_BRACKET)
+		return ("[");
+	if (k == KEY_BACKSLASH)
+		return ("\\");
+	if (k == KEY_RIGHT_BRACKET)
+		return ("]");
+	if (k == KEY_GRAVE)
+		return ("`");
+	if (k >= KEY_KP_0 && k <= KEY_KP_9)
+	{
+		snprintf(buf, 16, "KP%d", k - KEY_KP_0);
+		return (buf);
+	}
 	return (NULL);
 }
 
 const char	*kname_fn(int k, char *buf)
 {
-	static const char	*names[] = {"F1", "F2", "F3", "F4", "F5", "F6",
-		"F7", "F8", "F9", "F10", "F11", "F12"};
-	int					i;
-
 	if (k >= KEY_F1 && k <= KEY_F12)
 	{
-		i = k - KEY_F1;
-		return (names[i]);
+		snprintf(buf, 16, "F%d", k - KEY_F1 + 1);
+		return (buf);
 	}
 	snprintf(buf, 16, "#%d", k);
 	return (buf);
@@ -106,12 +265,19 @@ const char	*kname_fn(int k, char *buf)
 
 const char	*kname(int k)
 {
-	static char		buf[16];
-	const char		*r;
+	static char	buf[16];
+	const char	*r;
+	bool		azerty;
 
+	if (k == KEY_NULL)
+		return ("NONE");
+	azerty = kb_is_azerty_active();
 	if (k >= KEY_A && k <= KEY_Z)
 	{
-		buf[0] = 'A' + (k - KEY_A);
+		if (azerty)
+			buf[0] = kname_azerty_letter(k);
+		else
+			buf[0] = (char)('A' + (k - KEY_A));
 		buf[1] = 0;
 		return (buf);
 	}
@@ -123,7 +289,13 @@ const char	*kname(int k)
 	r = kname_mod(k);
 	if (r)
 		return (r);
-	r = kname_arrow(k);
+	r = kname_sided_mod(k);
+	if (r)
+		return (r);
+	r = kname_arrow_and_pad(k);
+	if (r)
+		return (r);
+	r = kname_punct(k, buf, azerty);
 	if (r)
 		return (r);
 	return (kname_fn(k, buf));

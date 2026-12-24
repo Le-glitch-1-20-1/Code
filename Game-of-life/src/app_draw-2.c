@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/17 07:31:09 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 14:10:16 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 23:04:43 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -59,11 +59,11 @@ void	draw_selections_clear(t_app *app)
 		return ;
 	if (!app->clear_select_drag)
 	{
-		draw_selection_info_box((t_sel_box){"Effacer", 0, 0, -1, -1, 0});
+		draw_selection_info_box((t_sel_box){"Clear", 0, 0, -1, -1, 0});
 		return ;
 	}
 	minmax_clear(app, &r);
-	draw_select_overlay(app, r, (t_overlay_style){"Effacer",
+	draw_select_overlay(app, r, (t_overlay_style){"Clear",
 		(Color){220, 50, 50, 55}, (Color){255, 80, 80, 230}});
 }
 

@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/21 23:06:43 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 17:39:53 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 21:55:24 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -38,7 +38,13 @@ void	sz_phase0_input(t_save_zone_state *sz, t_camera2d_gol cam)
 	bool	on_ui;
 
 	m = GetMousePosition();
-	on_ui = (m.y < 42);
+	on_ui = (m.y < 40.0f);
+	if (sz->dragging && (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)
+			|| IsMouseButtonPressed(MOUSE_BUTTON_MIDDLE)))
+	{
+		sz->dragging = false;
+		return ;
+	}
 	if (!on_ui && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
 	{
 		sz->dragging = true;
@@ -64,7 +70,7 @@ void	sz_draw_empty(void)
 	DrawRectangle(10, 50, 240, 50, (Color){14, 14, 22, 210});
 	DrawRectangleLinesEx((Rectangle){10, 50, 240, 50}, 1.5f,
 		(Color){127, 119, 221, 180});
-	DrawText("Export RLE : 0 x 0", 18, 58, 15,
+	DrawText("RLE Export: 0 x 0", 18, 58, 15,
 		(Color){200, 200, 255, 240});
-	DrawText("Cellules : 0", 18, 78, 15, (Color){200, 200, 255, 240});
+	DrawText("Cells: 0", 18, 78, 15, (Color){200, 200, 255, 240});
 }

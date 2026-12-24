@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/27 21:05:20 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 15:00:07 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 23:04:00 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -58,6 +58,6 @@ void	draw_screen_random_sel(t_app *app)
 	draw_rand_rect(r, app->cam);
 	alive = (int)((r.xb - r.xa + 1) * (r.yb - r.ya + 1)
 			* app->rand_state.density);
-	draw_selection_info_box((t_sel_box){"Hasard", r.xa, r.ya,
+	draw_selection_info_box((t_sel_box){"Random", r.xa, r.ya,
 		r.xb, r.yb, alive});
 }

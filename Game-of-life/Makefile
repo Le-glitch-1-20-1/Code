@@ -48,6 +48,7 @@ SRC         := \
 	$(SRC_DIR)/config.c \
 	$(SRC_DIR)/config_io.c \
 	$(SRC_DIR)/config_parse.c \
+	$(SRC_DIR)/keybind_persist.c \
 	$(SRC_DIR)/main.c \
 	$(SRC_DIR)/renderer_chunk.c \
 	$(SRC_DIR)/renderer_coords.c \

@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/17 07:16:21 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 15:07:44 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 21:25:00 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,6 +18,9 @@ void	map_copy(t_chunk_map *dst, const t_chunk_map *src)
 	t_chunk	*dc;
 	int		bucket;
 
+	if (!dst || !src)
+		return ;
+	map_init(dst);
 	node = map_first(src, &bucket);
 	while (node)
 	{

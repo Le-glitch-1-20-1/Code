@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/17 07:04:52 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 17:46:10 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 21:56:13 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -68,12 +68,12 @@ t_ui_action	toolbar_view(int *x, int pad, int bsz, int theme_idx)
 	act = toolbar_center_btn(x, pad, bsz);
 	DrawLine(*x + 3, pad + 2, *x + 3, pad + bsz - 2, ui_c_border());
 	*x += 12;
-	if (act == UI_ACTION_NONE && toolbar_btn(x, g, icon_grid, "Grille"))
+	if (act == UI_ACTION_NONE && toolbar_btn(x, g, icon_grid, "Grid"))
 		act = UI_ACTION_TOGGLE_GRID;
 	if (act == UI_ACTION_NONE && toolbar_btn(x, g, icon_hud, "HUD"))
 		act = UI_ACTION_TOGGLE_HUD;
 	if (act == UI_ACTION_NONE && toolbar_btn(x, g, icon_chunk_debug,
-			"Debug chunks"))
+			"Chunk debug"))
 		act = UI_ACTION_TOGGLE_CHUNK_DEBUG;
 	act = toolbar_view_theme(x, g, theme_idx, act);
 	return (act);

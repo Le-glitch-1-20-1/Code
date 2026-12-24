@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/21 23:05:17 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 16:13:57 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 21:53:15 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,14 +16,14 @@ void	draw_no_results(t_browser_view v, int fcount, int count)
 {
 	if (fcount == 0 && count == 0)
 	{
-		text_c("Aucun fichier .rle trouve.", FS, (Vector2){
+		text_c("No .rle files found.", FS, (Vector2){
 			v.p.x + (v.pw - 530) / 2 + 16, v.p.y + v.ph / 2}, ui_c_dim());
-		text_c("Placez vos .rle dans assets/", FS - 2,
+		text_c("Place your .rle files in assets/", FS - 2,
 			(Vector2){v.p.x + (v.pw - 530) / 2 + 16,
 			v.p.y + v.ph / 2 + 22}, ui_c_dim());
 	}
 	else if (fcount == 0)
-		text_c("Aucun resultat.", FS, (Vector2){
+		text_c("No results.", FS, (Vector2){
 			v.p.x + (v.pw - 530) / 2 + 16, v.p.y + v.ph / 2}, ui_c_dim());
 }
 
@@ -39,7 +39,7 @@ void	reset_browser_state(int *count, int *scroll, char *search,
 void	draw_browser_header(t_browser_view v)
 {
 	panel_draw(v.p, ui_c_panel(), ui_c_hi());
-	text_c("CHARGER UN PATTERN", FL, (Vector2){v.p.x + v.pw / 2,
+	text_c("LOAD PATTERN", FL, (Vector2){v.p.x + v.pw / 2,
 		v.p.y + 26}, ui_c_hi());
 	DrawLine((int)v.p.x + 10, (int)v.p.y + 48,
 		(int)v.p.x + v.pw - 10, (int)v.p.y + 48, ui_c_border());

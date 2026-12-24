@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/27 21:05:20 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 16:20:58 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 21:53:39 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -41,7 +41,7 @@ void	draw_rle_preview(const char *path, Rectangle dest)
 	}
 	if (!cache_valid)
 	{
-		text_c("vide", FS - 2, (Vector2){dest.x + dest.width / 2,
+		text_c("empty", FS - 2, (Vector2){dest.x + dest.width / 2,
 			dest.y + dest.height / 2}, ui_c_dim());
 		return ;
 	}

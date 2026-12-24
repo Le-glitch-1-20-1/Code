@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/21 23:08:21 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 13:27:16 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 22:23:58 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,9 +30,23 @@ void	handle_random_result(t_app *app)
 	}
 }
 
+void	draw_screen_random_body(t_app *app)
+{
+	if (app->rand_state.phase == 0)
+	{
+		if (app->rand_state.dragging)
+			draw_screen_random_sel(app);
+		else
+			draw_selection_info_box((t_sel_box){"Random", 0, 0, -1, -1, 0});
+	}
+	ui_draw_random_overlay(&app->rand_state, app->cam);
+	handle_random_result(app);
+}
+
 void	draw_screen_random(t_app *app)
 {
-	float	wheel;
+	float		wheel;
+	t_ui_action	act;
 
 	handle_pan(app);
 	wheel = GetMouseWheelMove();
@@ -40,16 +54,15 @@ void	draw_screen_random(t_app *app)
 		apply_zoom(app, wheel);
 	if (IsKeyPressed(app->keys.toggle_grid))
 		app->show_grid = !app->show_grid;
-	ui_draw_toolbar(app->running, &app->speed, app->theme_idx);
-	if (app->rand_state.phase == 0)
+	act = ui_draw_toolbar(app->running, &app->speed, app->theme_idx);
+	if (act == UI_ACTION_MENU)
 	{
-		if (app->rand_state.dragging)
-			draw_screen_random_sel(app);
-		else
-			draw_selection_info_box((t_sel_box){"Hasard", 0, 0, -1, -1, 0});
+		app->rand_state = (t_random_state){0};
+		app->screen = SCREEN_MENU;
+		app->menu_just_opened = true;
+		return ;
 	}
-	ui_draw_random_overlay(&app->rand_state, app->cam);
-	handle_random_result(app);
+	draw_screen_random_body(app);
 }
 
 void	draw_screen_save_zone_rect(t_app *app)
@@ -83,15 +96,11 @@ void	handle_save_zone_ready(t_app *app, const char *out_path)
 	app->screen = SCREEN_GAME;
 }
 
-void	draw_screen_save_zone(t_app *app)
+void	draw_screen_save_zone_body(t_app *app)
 {
 	char	out_path[256];
 	bool	ready;
 
-	handle_pan(app);
-	if (IsKeyPressed(app->keys.toggle_grid))
-		app->show_grid = !app->show_grid;
-	ui_draw_toolbar(app->running, &app->speed, app->theme_idx);
 	if (app->save_zone.phase == 1)
 		draw_screen_save_zone_rect(app);
 	out_path[0] = 0;
@@ -104,4 +113,22 @@ void	draw_screen_save_zone(t_app *app)
 		app->running = false;
 		app->screen = SCREEN_GAME;
 	}
+}
+
+void	draw_screen_save_zone(t_app *app)
+{
+	t_ui_action	act;
+
+	handle_pan(app);
+	if (IsKeyPressed(app->keys.toggle_grid))
+		app->show_grid = !app->show_grid;
+	act = ui_draw_toolbar(app->running, &app->speed, app->theme_idx);
+	if (act == UI_ACTION_MENU)
+	{
+		app->save_zone = (t_save_zone_state){0};
+		app->screen = SCREEN_MENU;
+		app->menu_just_opened = true;
+		return ;
+	}
+	draw_screen_save_zone_body(app);
 }

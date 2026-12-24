@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/27 21:05:20 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 17:42:41 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 21:55:43 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,7 +20,7 @@ bool	sz_phase1_save(t_save_zone_state *sz, char *out_path, int path_len,
 	if (sz->name_buf[0])
 		nm = sz->name_buf;
 	else
-		nm = "mon_pattern";
+		nm = "my_pattern";
 	snprintf(out_path, path_len, "assets/%s.rle", nm);
 	*editing = false;
 	return (true);
@@ -42,11 +42,11 @@ bool	sz_phase1(t_save_zone_state *sz, char *out_path, int path_len)
 	sz_draw_info(sz, p, pw);
 	sz_draw_namefield(sz, p, pw, &editing);
 	if (ui_button((Rectangle){p.x + 24, p.y + ph - 46, 160, 34},
-		"Sauvegarder", false) == BTN_CLICKED
+		"Save", false) == BTN_CLICKED
 		|| (editing && IsKeyPressed(KEY_ENTER)))
 		return (sz_phase1_save(sz, out_path, path_len, &editing));
 	if (ui_button((Rectangle){p.x + pw - 184, p.y + ph - 46, 160, 34},
-		"Annuler", false) == BTN_CLICKED || IsKeyPressed(KEY_ESCAPE))
+		"Cancel", false) == BTN_CLICKED || IsKeyPressed(KEY_ESCAPE))
 	{
 		editing = false;
 		sz->cancelled = true;

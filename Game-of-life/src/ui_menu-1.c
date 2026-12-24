@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/21 23:17:24 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 16:43:49 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 22:20:54 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,35 +14,35 @@
 
 void	menu_init_items(t_menu_item *items)
 {
-	items[0].l = "Reprendre";
+	items[0].l = "Resume";
 	items[0].a = MENU_RESUME;
-	items[1].l = "Touches";
+	items[1].l = "Keybinds";
 	items[1].a = MENU_KEYBINDS;
 	items[2].l = "Credits";
 	items[2].a = MENU_CREDITS;
-	items[3].l = "Quitter";
+	items[3].l = "Quit";
 	items[3].a = MENU_QUIT;
 }
 
 void	credits_init(t_credit_line *lines)
 {
-	lines[0].l = "Jeu";
-	lines[0].v = "Jeu de la Vie - Conway";
+	lines[0].l = "Game";
+	lines[0].v = "Conway's Game of Life";
 	lines[0].c = ui_c_text();
-	lines[1].l = "Auteur";
-	lines[1].v = "Toi !";
+	lines[1].l = "Author";
+	lines[1].v = "Le-glitch";
 	lines[1].c = ui_c_accent2();
-	lines[2].l = "Moteur";
+	lines[2].l = "Engine";
 	lines[2].v = "raylib 5.0";
 	lines[2].c = ui_c_hi();
-	lines[3].l = "Langue";
-	lines[3].v = "C11";
+	lines[3].l = "Language";
+	lines[3].v = "C23 latest";
 	lines[3].c = ui_c_text();
-	lines[4].l = "Grille";
-	lines[4].v = "Infinie (chunks 16x16)";
+	lines[4].l = "Grid";
+	lines[4].v = "Infinite (16x16 chunks)";
 	lines[4].c = ui_c_text();
 	lines[5].l = "Saves";
-	lines[5].v = "Format RLE compatible Golly";
+	lines[5].v = "Golly-compatible RLE format";
 	lines[5].c = ui_c_text();
 }
 

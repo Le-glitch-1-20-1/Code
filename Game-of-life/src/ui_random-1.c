@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/21 23:06:23 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 17:38:56 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 22:20:27 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,21 +32,8 @@ void	rand_swap_coords(t_random_state *rs)
 		rs->phase = 1;
 }
 
-void	rand_phase0(t_random_state *rs, t_camera2d_gol cam)
+void	rand_phase0_drag(t_random_state *rs, t_camera2d_gol cam, Vector2 m)
 {
-	Vector2	m;
-	bool	on_ui;
-
-	m = GetMousePosition();
-	on_ui = (m.y < 42);
-	if (!on_ui && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
-	{
-		rs->dragging = true;
-		rs->x0 = (int)floorf((m.x - cam.offset.x) / cam.zoom);
-		rs->y0 = (int)floorf((m.y - cam.offset.y) / cam.zoom);
-		rs->x1 = rs->x0;
-		rs->y1 = rs->y0;
-	}
 	if (rs->dragging && IsMouseButtonDown(MOUSE_BUTTON_LEFT))
 	{
 		rs->x1 = (int)floorf((m.x - cam.offset.x) / cam.zoom);
@@ -59,6 +46,28 @@ void	rand_phase0(t_random_state *rs, t_camera2d_gol cam)
 	}
 	if (IsKeyPressed(KEY_ESCAPE))
 		rs->cancelled = true;
+}
+
+void	rand_phase0(t_random_state *rs, t_camera2d_gol cam)
+{
+	Vector2	m;
+
+	m = GetMousePosition();
+	if (rs->dragging && (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)
+			|| IsMouseButtonPressed(MOUSE_BUTTON_MIDDLE)))
+	{
+		rs->dragging = false;
+		return ;
+	}
+	if (m.y >= 40.0f && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+	{
+		rs->dragging = true;
+		rs->x0 = (int)floorf((m.x - cam.offset.x) / cam.zoom);
+		rs->y0 = (int)floorf((m.y - cam.offset.y) / cam.zoom);
+		rs->x1 = rs->x0;
+		rs->y1 = rs->y0;
+	}
+	rand_phase0_drag(rs, cam, m);
 }
 
 void	rand_slider_input(t_random_state *rs, Rectangle hit, int slx, int slw)
@@ -88,7 +97,7 @@ void	rand_draw_slider_bar(t_random_state *rs, t_slider_geom sg, Rectangle p)
 	DrawCircle(sg.slx + pos, sg.sly + 2, 6, ui_c_hi());
 	snprintf(dpct, sizeof(dpct), "%.0f%%", rs->density * 100);
 	DrawText(dpct, sg.slx + sg.slw + 8, sg.sly - 3, FS, ui_c_hi());
-	snprintf(preview, sizeof(preview), "~%d cellules vivantes",
+	snprintf(preview, sizeof(preview), "~%d alive cells",
 		(int)((rs->x1 - rs->x0 + 1) * (rs->y1 - rs->y0 + 1) * rs->density));
 	DrawText(preview, (int)p.x + 20, (int)p.y + 108, FS - 1, ui_c_dim());
 }

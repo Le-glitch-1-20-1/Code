@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/17 07:33:57 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/06/27 12:00:00 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 23:05:01 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -28,7 +28,7 @@ void	draw_selection_info_box(t_sel_box b)
 	else
 		ph = 0;
 	snprintf(info1, sizeof(info1), "%s : %d x %d", b.title, pw, ph);
-	snprintf(info2, sizeof(info2), "Cellules : %d", b.alive);
+	snprintf(info2, sizeof(info2), "Cells : %d", b.alive);
 	DrawRectangle(10, 50, 240, 50, (Color){14, 14, 22, 210});
 	DrawRectangleLinesEx((Rectangle){10, 50, 240, 50}, 1.5f,
 		(Color){127, 119, 221, 180});

@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/21 23:06:08 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/06/23 22:44:53 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 21:54:52 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -31,7 +31,7 @@ bool	ui_draw_credits(void)
 	credits_init(lines);
 	credits_draw_lines(lines, 6, p, pw);
 	if (ui_button((Rectangle){p.x + pw / 2 - 65, p.y + ph - 42, 130, 32},
-		"Retour", false) == BTN_CLICKED || IsKeyPressed(KEY_ESCAPE))
+		"Back", false) == BTN_CLICKED || IsKeyPressed(KEY_ESCAPE))
 		return (true);
 	return (false);
 }

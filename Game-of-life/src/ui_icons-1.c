@@ -5,8 +5,8 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/06/17 07:19:08 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 16:31:30 by le-glitch        ###   ########.fr       */
+/*   Created: 2026/12/24 21:31:34 by le-glitch         #+#    #+#             */
+/*   Updated: 2026/12/24 22:23:03 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,9 +17,7 @@ void	icon_btn_draw(Rectangle rect, t_icon_draw draw_fn,
 {
 	Color	bg;
 
-	if (active)
-		bg = ui_c_active();
-	else if (hov && IsMouseButtonDown(0))
+	if (active || (hov && IsMouseButtonDown(MOUSE_BUTTON_LEFT)))
 		bg = ui_c_active();
 	else if (hov)
 		bg = ui_c_hover();
@@ -27,7 +25,11 @@ void	icon_btn_draw(Rectangle rect, t_icon_draw draw_fn,
 		bg = ui_c_panel();
 	DrawRectangleRec(rect, bg);
 	DrawRectangleLinesEx(rect, 1.0f, icon_get_border(hov, active));
-	draw_fn(rect.x + rect.width / 2, rect.y + rect.height / 2,
+	if (hov && IsMouseButtonDown(MOUSE_BUTTON_LEFT))
+		DrawRectangleLinesEx((Rectangle){rect.x + 1.5f, rect.y + 1.5f,
+			rect.width - 3.0f, rect.height - 3.0f}, 1.0f, ui_c_hi());
+	draw_fn(rect.x + rect.width / 2.0f,
+		rect.y + rect.height / 2.0f,
 		icon_get_radius(rect), icon_get_color(hov, active));
 }
 

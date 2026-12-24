@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/21 23:05:17 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 16:19:35 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 21:53:28 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,11 +14,11 @@
 
 void	preview_no_hover_msg(Rectangle pr, int lh)
 {
-	text_c("Survolez un", FS - 2, (Vector2){pr.x + pr.width / 2,
+	text_c("Hover a", FS - 2, (Vector2){pr.x + pr.width / 2,
 		pr.y + lh / 2 - 10}, ui_c_dim());
-	text_c("fichier pour", FS - 2, (Vector2){pr.x + pr.width / 2,
+	text_c("file to", FS - 2, (Vector2){pr.x + pr.width / 2,
 		pr.y + lh / 2 + 8}, ui_c_dim());
-	text_c("l'apercu", FS - 2, (Vector2){pr.x + pr.width / 2,
+	text_c("preview", FS - 2, (Vector2){pr.x + pr.width / 2,
 		pr.y + lh / 2 + 26}, ui_c_dim());
 }
 
@@ -35,7 +35,7 @@ void	browser_draw_preview(t_browser_view v, char names[MAX_RLE][128],
 	pr = (Rectangle){(float)prx, (float)v.list_top, (float)(500 - 8),
 		(float)lh};
 	panel_draw(pr, (Color){10, 10, 15, 255}, ui_c_border());
-	text_c("Apercu", FS - 1, (Vector2){pr.x + pr.width / 2, pr.y + 12},
+	text_c("Preview", FS - 1, (Vector2){pr.x + pr.width / 2, pr.y + 12},
 		ui_c_dim());
 	if (hovered_idx >= 0)
 	{
@@ -51,7 +51,7 @@ bool	browser_finish(t_browser_view v, int *count,
 				t_search_state st)
 {
 	if (ui_button((Rectangle){v.p.x + v.pw / 2 - 65, v.p.y + v.ph - 42,
-			130, 32}, "Annuler", false) == BTN_CLICKED
+			130, 32}, "Cancel", false) == BTN_CLICKED
 		|| IsKeyPressed(KEY_ESCAPE))
 	{
 		reset_browser_state(count, st.scroll, st.search, st.search_edit);
@@ -84,13 +84,15 @@ bool	browser_draw_content(t_browser_view v, char names[MAX_RLE][128],
 	return (false);
 }
 
-bool	ui_draw_load_browser(char *out_path, int path_len)
+bool	ui_draw_load_browser(char *out_path, int path_len, bool *cancelled)
 {
 	static char				names[MAX_RLE][128];
 	static int				count = -1;
 	static t_browser_state	bs;
 	t_browser_view			v;
 
+	if (cancelled)
+		*cancelled = false;
 	overlay();
 	v = browser_layout();
 	draw_browser_header(v);
@@ -105,6 +107,10 @@ bool	ui_draw_load_browser(char *out_path, int path_len)
 		return (true);
 	if (browser_finish(v, &count,
 			(t_search_state){bs.search, &bs.search_edit, &bs.scroll}))
+	{
+		if (cancelled)
+			*cancelled = true;
 		return (false);
+	}
 	return (false);
 }

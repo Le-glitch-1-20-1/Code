@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/27 21:05:20 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 17:47:01 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 21:56:24 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,7 +30,7 @@ void	toolbar_center_crosshair(Rectangle rb, bool hov2)
 	DrawLineEx((Vector2){cx2, cy2 - r2}, (Vector2){cx2, cy2 + r2}, 1.5f, col);
 	DrawCircleLines((int)cx2, (int)cy2, (int)(r2 * 0.6f), col);
 	if (hov2)
-		draw_tooltip(rb, "Recentrer");
+		draw_tooltip(rb, "Center");
 }
 
 t_ui_action	toolbar_tools_btns(int *x, int pad, int bsz)
@@ -40,12 +40,12 @@ t_ui_action	toolbar_tools_btns(int *x, int pad, int bsz)
 
 	g = (t_toolbar_geom){pad, bsz};
 	act = UI_ACTION_NONE;
-	if (toolbar_btn(x, g, icon_copy, "Copier zone"))
+	if (toolbar_btn(x, g, icon_copy, "Copy zone"))
 		act = UI_ACTION_COPY_ZONE;
-	if (act == UI_ACTION_NONE && toolbar_btn(x, g, icon_paste, "Coller"))
+	if (act == UI_ACTION_NONE && toolbar_btn(x, g, icon_paste, "Paste"))
 		act = UI_ACTION_PASTE;
 	if (act == UI_ACTION_NONE && toolbar_btn(x, g, icon_clear_zone,
-			"Effacer zone"))
+			"Clear zone"))
 		act = UI_ACTION_CLEAR_ZONE;
 	return (act);
 }
@@ -59,7 +59,7 @@ t_ui_action	toolbar_tools(int *x, int pad, int bsz)
 	act = UI_ACTION_NONE;
 	DrawLine(*x + 3, pad + 2, *x + 3, pad + bsz - 2, ui_c_border());
 	*x += 12;
-	if (toolbar_btn(x, g, icon_random, "Aleatoire"))
+	if (toolbar_btn(x, g, icon_random, "Random"))
 		act = UI_ACTION_RANDOM;
 	if (act == UI_ACTION_NONE)
 		act = toolbar_tools_btns(x, pad, bsz);

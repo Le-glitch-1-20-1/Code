@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/17 07:29:40 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 14:11:47 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 22:18:09 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,6 +19,7 @@ void	app_init_defaults(t_app *app)
 	app->speed = 10.0f;
 	app->show_grid = true;
 	app->show_hud = true;
+	app->should_quit = false;
 	app->screen = SCREEN_GAME;
 	app->clipboard_valid = false;
 	app->paste_mode = false;

@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/17 07:27:29 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/06/23 07:27:30 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 18:16:27 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,7 +29,7 @@ int	main(void)
 		CloseWindow();
 		return (1);
 	}
-	while (!WindowShouldClose())
+	while (!WindowShouldClose() && !app->should_quit)
 	{
 		dt = GetFrameTime();
 		update(app, dt);

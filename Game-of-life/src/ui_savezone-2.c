@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/17 07:14:30 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 17:41:13 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 21:55:32 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,18 +17,18 @@ void	sz_draw_info(t_save_zone_state *sz, Rectangle p, int pw)
 	char	info[64];
 	char	info2[64];
 
-	text_c("SAUVEGARDER LA ZONE", FL, (Vector2){p.x + pw / 2, p.y + 28},
+	text_c("SAVE ZONE", FL, (Vector2){p.x + pw / 2, p.y + 28},
 		ui_c_hi());
 	DrawLine((int)p.x + 16, (int)p.y + 50,
 		(int)p.x + pw - 16, (int)p.y + 50, ui_c_border());
-	snprintf(info, sizeof(info), "Zone : %d x %d  (%d cellules)",
+	snprintf(info, sizeof(info), "Zone: %d x %d  (%d cells)",
 		sz->x1 - sz->x0 + 1, sz->y1 - sz->y0 + 1,
 		(sz->x1 - sz->x0 + 1) * (sz->y1 - sz->y0 + 1));
 	DrawText(info, (int)p.x + 24, (int)p.y + 60, FS - 1, ui_c_dim());
-	snprintf(info2, sizeof(info2), "Coords : (%d,%d) -> (%d,%d)",
+	snprintf(info2, sizeof(info2), "Coords: (%d,%d) -> (%d,%d)",
 		sz->x0, sz->y0, sz->x1, sz->y1);
 	DrawText(info2, (int)p.x + 24, (int)p.y + 78, FS - 2, ui_c_dim());
-	DrawText("Nom du fichier :", (int)p.x + 24, (int)p.y + 98, FS, ui_c_dim());
+	DrawText("File name:", (int)p.x + 24, (int)p.y + 98, FS, ui_c_dim());
 	DrawText("(-> assets/)", (int)p.x + 24, (int)p.y + 116,
 		FS - 2, ui_c_dim());
 }
@@ -40,7 +40,7 @@ void	sz_draw_name_text(Rectangle box, t_save_zone_state *sz, bool editing)
 	if (sz->name_buf[0])
 		snprintf(display, sizeof(display), "%s.rle", sz->name_buf);
 	else
-		snprintf(display, sizeof(display), "mon_pattern.rle");
+		snprintf(display, sizeof(display), "my_pattern.rle");
 	DrawText(display, (int)box.x + 8, (int)box.y + (32 - FS) / 2, FS,
 		ui_c_text());
 	if (editing && (GetTime() * 2 - (int)(GetTime() * 2) < 0.5))

@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/21 23:04:57 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 16:13:14 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 21:53:02 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -75,8 +75,8 @@ void	browser_draw_search(Rectangle p, int pw, t_search_state st)
 	int			lx3;
 	int			sw4;
 
-	DrawText("Recherche:", (int)p.x + 16, (int)p.y + 56, FS, ui_c_dim());
-	lx3 = (int)p.x + 16 + MeasureText("Recherche:", FS) + 8;
+	DrawText("Search:", (int)p.x + 16, (int)p.y + 56, FS, ui_c_dim());
+	lx3 = (int)p.x + 16 + MeasureText("Search:", FS) + 8;
 	sw4 = (int)p.x + 16 + (pw - 30) - lx3;
 	sbox = (Rectangle){(float)lx3, (float)((int)p.y + 54),
 		(float)sw4, (float)(FS + 8)};

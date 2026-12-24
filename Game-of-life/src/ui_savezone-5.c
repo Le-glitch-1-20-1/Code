@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/27 21:05:20 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 17:43:38 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 21:55:52 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,9 +17,9 @@ void	sz_draw_info_box(t_bbox box)
 	char	info1[80];
 	char	info2[80];
 
-	snprintf(info1, sizeof(info1), "Export RLE : %d x %d",
+	snprintf(info1, sizeof(info1), "RLE Export: %d x %d",
 		box.x1 - box.x0 + 1, box.y1 - box.y0 + 1);
-	snprintf(info2, sizeof(info2), "Cellules : %d",
+	snprintf(info2, sizeof(info2), "Cells: %d",
 		(box.x1 - box.x0 + 1) * (box.y1 - box.y0 + 1));
 	DrawRectangle(10, 50, 240, 50, (Color){14, 14, 22, 210});
 	DrawRectangleLinesEx((Rectangle){10, 50, 240, 50}, 1.5f,
