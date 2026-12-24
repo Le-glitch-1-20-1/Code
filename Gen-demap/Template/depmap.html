@@ -2,66 +2,120 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<title>Game of Life — Dépendances</title>
-<link rel="stylesheet" href="Template/depmap/depmap.css">
+<title>Carte des dépendances</title>
+<link rel="stylesheet" href="../Template/depmap.css">
 </head>
 <body>
 
-<div id="header">
+<header id="header">
 	<div>
-		<h1 id="proj-title">🔗 Carte des dépendances</h1>
+		<h1 id="proj-title">
+			<span class="ico" data-ico="link"></span>
+			<span id="proj-title-text">Carte des dépendances</span>
+		</h1>
 		<p id="proj-subtitle"></p>
 	</div>
 
 	<div class="legend" id="legend"></div>
-	<input id="search-box" placeholder="🔍 Fichier…" oninput="onSearch(this.value)">
-	<button class="btn" onclick="resetView()">↺ Reset</button>
-</div>
 
-<div id="controls">
+	<label class="search-box-wrap">
+		<span class="ico" data-ico="search"></span>
+		<input id="search-box" placeholder="Fichier..." oninput="onSearch(this.value)">
+	</label>
+
+	<button class="btn" type="button" onclick="resetView()">
+		<span class="ico" data-ico="rotate"></span> Reset
+	</button>
+</header>
+
+<nav id="controls" aria-label="Contrôles de la carte">
 	<span><kbd>Molette</kbd> zoom</span>
 	<span><kbd>Drag</kbd> pan</span>
 	<span><kbd>Drag boîte</kbd> module</span>
 	<span><kbd>Clic</kbd> sélectionner</span>
 	<span><kbd>Clic fond</kbd> désélectionner</span>
-	<span><kbd>Shift+Clic nœud sélectionné</kbd> masquer/afficher ses liens</span>
+	<span><kbd>Shift+Clic nœud sélectionné</kbd> masquer/afficher liens</span>
 	<span><kbd>Shift+Clic autre nœud</kbd> multi-sélection</span>
+
 	<div class="edge-legend" id="edge-legend">
-		<div class="el active" data-etype="include" onclick="toggleEdgeType('include')"><svg width="30" height="10"><line x1="0" y1="5" x2="24" y2="5" stroke="#6699ff" stroke-width="2"/><polygon points="24,2 30,5 24,8" fill="#6699ff"/></svg> include</div>
-		<div class="el active" data-etype="call" onclick="toggleEdgeType('call')"><svg width="30" height="10"><line x1="0" y1="5" x2="24" y2="5" stroke="#ffcc55" stroke-width="2"/><polygon points="24,2 30,5 24,8" fill="#ffcc55"/></svg> appel .c→.c</div>
-		<div class="el active" data-etype="calls_h" onclick="toggleEdgeType('calls_h')"><svg width="30" height="10"><line x1="0" y1="5" x2="24" y2="5" stroke="#ff88aa" stroke-width="2"/><polygon points="24,2 30,5 24,8" fill="#ff88aa"/></svg> .c→.h appel</div>
-		<div class="el active" data-etype="implements" onclick="toggleEdgeType('implements')"><svg width="30" height="10"><line x1="0" y1="5" x2="24" y2="5" stroke="#44ee99" stroke-width="2"/><polygon points="24,2 30,5 24,8" fill="#44ee99"/></svg> .c implémente .h</div>
-		<div class="el active" data-etype="h_includes_h" onclick="toggleEdgeType('h_includes_h')"><svg width="30" height="10"><line x1="0" y1="5" x2="24" y2="5" stroke="#bb99ff" stroke-width="2"/><polygon points="24,2 30,5 24,8" fill="#bb99ff"/></svg> .h inclut .h</div>
+		<div class="el active" data-etype="include" onclick="toggleEdgeType('include')">
+			<svg width="28" height="10" aria-hidden="true">
+				<line x1="0" y1="5" x2="22" y2="5" stroke="#6699ff" stroke-width="2" />
+				<polygon points="22,2 28,5 22,8" fill="#6699ff" />
+			</svg>
+			include
+		</div>
+		<div class="el active" data-etype="call" onclick="toggleEdgeType('call')">
+			<svg width="28" height="10" aria-hidden="true">
+				<line x1="0" y1="5" x2="22" y2="5" stroke="#ffcc55" stroke-width="2" />
+				<polygon points="22,2 28,5 22,8" fill="#ffcc55" />
+			</svg>
+			appel .c / .c
+		</div>
+		<div class="el active" data-etype="calls_h" onclick="toggleEdgeType('calls_h')">
+			<svg width="28" height="10" aria-hidden="true">
+				<line x1="0" y1="5" x2="22" y2="5" stroke="#ff88aa" stroke-width="2" />
+				<polygon points="22,2 28,5 22,8" fill="#ff88aa" />
+			</svg>
+			appel .c / .h
+		</div>
+		<div class="el active" data-etype="implements" onclick="toggleEdgeType('implements')">
+			<svg width="28" height="10" aria-hidden="true">
+				<line x1="0" y1="5" x2="22" y2="5" stroke="#44ee99" stroke-width="2" />
+				<polygon points="22,2 28,5 22,8" fill="#44ee99" />
+			</svg>
+			implémente
+		</div>
+		<div class="el active" data-etype="h_includes_h" onclick="toggleEdgeType('h_includes_h')">
+			<svg width="28" height="10" aria-hidden="true">
+				<line x1="0" y1="5" x2="22" y2="5" stroke="#bb99ff" stroke-width="2" />
+				<polygon points="22,2 28,5 22,8" fill="#bb99ff" />
+			</svg>
+			.h inclut .h
+		</div>
 	</div>
 	<span id="stats"></span>
-</div>
+</nav>
 
-<div id="canvas-container">
+<main id="canvas-container">
 	<canvas id="cv"></canvas>
-</div>
-<div class="tooltip" id="tooltip"></div>
+</main>
 
-<div id="side-panel">
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+
+<aside id="side-panel" aria-label="Détails du fichier">
 	<div class="sp-head">
 		<div>
 			<div class="sp-title" id="sp-title"></div>
 			<div class="sp-meta" id="sp-meta"></div>
 		</div>
-		<div class="sp-close" onclick="closeSidePanel()">✕</div>
+		<button class="sp-close" type="button" onclick="closeSidePanel()" aria-label="Fermer">
+			<span class="ico" data-ico="x"></span>
+		</button>
 	</div>
 	<div class="sp-body" id="sp-body"></div>
-</div>
+</aside>
 
 <div id="align-bar">
 	<span class="ab-count" id="ab-count">0</span>
-	<span class="ab-label">sélectionnés · placer en ligne :</span>
+	<span class="ab-label">sélectionnés · aligner :</span>
 	<div class="ab-sep"></div>
-	<button class="ab-btn" id="ab-right"	onclick="lineUp('right')" >➡ Droite</button>
-	<button class="ab-btn" id="ab-left"	 onclick="lineUp('left')"	>⬅ Gauche</button>
-	<button class="ab-btn" id="ab-down"	 onclick="lineUp('down')"	>⬇ Bas</button>
-	<button class="ab-btn" id="ab-up"		 onclick="lineUp('up')"		>⬆ Haut</button>
+	<button class="ab-btn" type="button" id="ab-right" onclick="lineUp('right')">
+		<span class="ico" data-ico="big-right"></span> Droite
+	</button>
+	<button class="ab-btn" type="button" id="ab-left" onclick="lineUp('left')">
+		<span class="ico" data-ico="big-left"></span> Gauche
+	</button>
+	<button class="ab-btn" type="button" id="ab-down" onclick="lineUp('down')">
+		<span class="ico" data-ico="big-down"></span> Bas
+	</button>
+	<button class="ab-btn" type="button" id="ab-up" onclick="lineUp('up')">
+		<span class="ico" data-ico="big-up"></span> Haut
+	</button>
 	<div class="ab-sep"></div>
-	<button class="ab-btn clear" onclick="clearMultiSel()">✕</button>
+	<button class="ab-btn clear" type="button" onclick="clearMultiSel()" aria-label="Effacer la sélection">
+		<span class="ico" data-ico="x"></span>
+	</button>
 </div>
 
 <script>
@@ -72,6 +126,6 @@ const EDGES_DATA = [];
 const COLORS = {};
 const INIT_POS = {};
 </script>
-<script src="Template/depmap/depmap.js" defer></script>
+<script src="../Template/depmap.js" defer></script>
 </body>
 </html>

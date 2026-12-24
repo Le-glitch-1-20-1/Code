@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+"""Générateur de carte de dépendances interactive pour projets C / C++."""
 
 import colorsys
 import io
@@ -8,7 +9,7 @@ import re
 import shutil
 import sys
 
-if sys.stdout.encoding.lower() != "utf-8":
+if hasattr(sys.stdout, "encoding") and sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
 	sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
 
 SCRIPT_DIR: str = os.path.dirname(os.path.abspath(__file__))
@@ -18,7 +19,9 @@ OUTPUT_DIR: str = os.path.join(SCRIPT_DIR, "Output")
 
 DEFAULT_EXTENSIONS: set[str] = {".c", ".h", ".cpp", ".cc", ".cxx", ".hpp", ".hh", ".hxx"}
 HEADER_EXTENSIONS: set[str] = {".h", ".hpp", ".hh", ".hxx"}
-SKIP_KEYWORDS: set[str] = {"if", "while", "for", "switch", "return", "sizeof", "typedef", "else", "do", "catch"}
+SKIP_KEYWORDS: set[str] = {
+	"if", "while", "for", "switch", "return", "sizeof", "typedef", "else", "do", "catch"
+}
 
 NODE_W: int = 200
 NODE_H: int = 42
@@ -28,10 +31,16 @@ GRID_Y: int = NODE_H + NODE_GAP
 COLS: int = 6
 ROW_GAP: int = 2
 
-FUNC_START_RE = re.compile(r'^(?:(?:static|inline|virtual|explicit|constexpr|void|int|bool|float|double|char|short|long|const|unsigned|signed|size_t|auto|[A-Za-z_]\w*(?:::\w+)?)\s+\*?)+(\w+)\s*\(')
+FUNC_START_RE = re.compile(
+	r'^(?:(?:static|inline|virtual|explicit|constexpr|void|int|bool|float|double|char|short|long|const|unsigned|signed|size_t|auto|[A-Za-z_]\w*(?:::\w+)?)\s+\*?)+(\w+)\s*\('
+)
+STATIC_DEF_RE = re.compile(r'^\s*(?:inline\s+|constexpr\s+)?static\b[^;]*?\b(\w+)\s*\(')
 CALL_RE = re.compile(r'\b(\w+)\s*\(')
 
+
 class DependencyMapGenerator:
+	"""Analyse un dossier source et injecte le graphe dans le template HTML."""
+
 	def scan_files(self, src_dir, extensions, recursive):
 		found = {}
 		walker = os.walk(src_dir) if recursive else [(src_dir, [], os.listdir(src_dir))]
@@ -45,11 +54,16 @@ class DependencyMapGenerator:
 					dupes.append(fn)
 				found[fn] = full
 		if dupes:
-			print(f"{len(set(dupes))} nom(s) de fichier en doublon dans l'arborescence "
-				f"(seul le dernier trouvé est gardé, les #include locaux peuvent devenir ambigus) :")
+			print(
+				f"{len(set(dupes))} nom(s) de fichier en doublon dans l'arborescence "
+				"(seul le dernier trouvé est gardé, les #include locaux peuvent devenir ambigus) :"
+			)
 			for d in sorted(set(dupes)):
 				print(f"   - {d}")
-		files = sorted(found.keys(), key=lambda f: (0 if os.path.splitext(f)[1] in HEADER_EXTENSIONS else 1, f))
+		files = sorted(
+			found.keys(),
+			key=lambda f: (0 if os.path.splitext(f)[1] in HEADER_EXTENSIONS else 1, f),
+		)
 		return files, found
 
 	def build_nodes(self, files, path_of, overrides):
@@ -60,11 +74,20 @@ class DependencyMapGenerator:
 			incs = get_includes(path)
 			if is_header:
 				funcs = get_declared_funcs(path)
+				static_funcs = []
 				declared = funcs
 			else:
 				funcs = get_defined_funcs(path)
+				static_funcs = get_static_funcs(path)
 				declared = []
-			nodes[f] = {"group": get_group(f, overrides), "funcs": funcs, "includes": incs, "is_header": is_header, "declared": declared}
+			nodes[f] = {
+				"group": get_group(f, overrides),
+				"funcs": funcs,
+				"static_funcs": static_funcs,
+				"includes": incs,
+				"is_header": is_header,
+				"declared": declared,
+			}
 		return nodes
 
 	def compute_func_defined_in(self, nodes):
@@ -93,10 +116,10 @@ class DependencyMapGenerator:
 							e.setdefault("pairs", []).extend(pairs)
 				return
 			added_edges.add(key)
-			e = {"src": src, "tgt": tgt, "type": etype, "fns": fns or [], "count": count}
+			edge = {"src": src, "tgt": tgt, "type": etype, "fns": fns or [], "count": count}
 			if pairs is not None:
-				e["pairs"] = pairs
-			edges.append(e)
+				edge["pairs"] = pairs
+			edges.append(edge)
 
 		for f, info in nodes.items():
 			for inc in info["includes"]:
@@ -120,7 +143,16 @@ class DependencyMapGenerator:
 				for caller, callee in pair_list:
 					seen.setdefault(callee, set()).add(caller)
 				fns = list(seen.keys())
-				pairs = [{"caller": caller, "callee": callee, "callee_defined_in": func_defined_in.get(callee, []), "callee_multi_def": len(func_defined_in.get(callee, [])) > 1} for callee, callers in seen.items() for caller in sorted(callers)]
+				pairs = [
+					{
+						"caller": caller,
+						"callee": callee,
+						"callee_defined_in": func_defined_in.get(callee, []),
+						"callee_multi_def": len(func_defined_in.get(callee, [])) > 1,
+					}
+					for callee, callers in seen.items()
+					for caller in sorted(callers)
+				]
 				add_edge(f, tgt, "call", fns, len(pairs), pairs)
 
 		for f, info in nodes.items():
@@ -142,7 +174,11 @@ class DependencyMapGenerator:
 		n = max(len(others), 1)
 		for i, g in enumerate(others):
 			hue = i * 360.0 / n
-			colors[g] = {"bg": hsl_to_hex(hue, 0.55, 0.88), "border": hsl_to_hex(hue, 0.55, 0.46), "text": hsl_to_hex(hue, 0.60, 0.28)}
+			colors[g] = {
+				"bg": hsl_to_hex(hue, 0.55, 0.88),
+				"border": hsl_to_hex(hue, 0.55, 0.46),
+				"text": hsl_to_hex(hue, 0.60, 0.28),
+			}
 		if "main" in groups:
 			colors["main"] = {"bg": "#f0f0f0", "border": "#888888", "text": "#333333"}
 		colors["other"] = {"bg": "#f5f5f5", "border": "#aaaaaa", "text": "#444444"}
@@ -158,7 +194,10 @@ class DependencyMapGenerator:
 			groups_order.append("other")
 
 		group_nodes = {g: [] for g in groups_order}
-		for f in sorted(nodes.keys(), key=lambda f: (0 if os.path.splitext(f)[1] in HEADER_EXTENSIONS else 1, f)):
+		for f in sorted(
+			nodes.keys(),
+			key=lambda f: (0 if os.path.splitext(f)[1] in HEADER_EXTENSIONS else 1, f),
+		):
 			group_nodes.setdefault(nodes[f]["group"], []).append(f)
 
 		init_pos = {}
@@ -185,31 +224,34 @@ class DependencyMapGenerator:
 				print("Le dossier Template/ (avec depmap.html, depmap.css, depmap.js) doit être livré à côté de ce script.")
 				return False
 			shutil.copyfile(TEMPLATE_PATH, output_path)
-			print(f"→ Nouveau fichier créé depuis le template : {output_path}")
+			print(f"-> Nouveau fichier créé depuis le template : {output_path}")
 
-		with open(output_path, encoding='utf-8') as f:
-			html = f.read()
+		with open(output_path, encoding="utf-8") as f:
+			original_html = f.read()
 
-		nodes_json = json.dumps(nodes, ensure_ascii=False)
-		edges_json = json.dumps(edges, ensure_ascii=False)
-		pos_json = json.dumps(positions, ensure_ascii=False)
-		colors_json = json.dumps(colors, ensure_ascii=False)
-		title_json = json.dumps(title, ensure_ascii=False)
-		subtitle_json = json.dumps(subtitle, ensure_ascii=False)
+		if backup:
+			backup_path = output_path + ".bak"
+			try:
+				with open(backup_path, "w", encoding="utf-8") as f:
+					f.write(original_html)
+				print(f"-> Sauvegarde créée : {backup_path}")
+			except OSError:
+				print(f"Impossible de créer la sauvegarde {backup_path}")
 
+		html = original_html
 		subs = [
-			(r'const PROJECT_TITLE\s*=\s*".*?";', f'const PROJECT_TITLE = {title_json};'),
-			(r'const PROJECT_SUBTITLE\s*=\s*".*?";', f'const PROJECT_SUBTITLE = {subtitle_json};'),
-			(r'const NODES_DATA = \{.*?\};', f'const NODES_DATA = {nodes_json};'),
-			(r'const EDGES_DATA = \[.*?\];', f'const EDGES_DATA = {edges_json};'),
-			(r'const COLORS\s*=\s*\{.*?\};', f'const COLORS = {colors_json};'),
-			(r'const INIT_POS\s*=\s*\{.*?\};', f'const INIT_POS = {pos_json};'),
+			(r'const PROJECT_TITLE\s*=\s*".*?";', f'const PROJECT_TITLE = {json.dumps(title, ensure_ascii=False)};'),
+			(r'const PROJECT_SUBTITLE\s*=\s*".*?";', f'const PROJECT_SUBTITLE = {json.dumps(subtitle, ensure_ascii=False)};'),
+			(r'const NODES_DATA = \{.*?\};', f'const NODES_DATA = {json.dumps(nodes, ensure_ascii=False)};'),
+			(r'const EDGES_DATA = \[.*?\];', f'const EDGES_DATA = {json.dumps(edges, ensure_ascii=False)};'),
+			(r'const COLORS\s*=\s*\{.*?\};', f'const COLORS = {json.dumps(colors, ensure_ascii=False)};'),
+			(r'const INIT_POS\s*=\s*\{.*?\};', f'const INIT_POS = {json.dumps(positions, ensure_ascii=False)};'),
 		]
 
 		missing = []
 		for pattern, replacement in subs:
-			html, n = re.subn(pattern, replacement, html, count=1, flags=re.DOTALL)
-			if n == 0:
+			html, count = re.subn(pattern, replacement, html, count=1, flags=re.DOTALL)
+			if count == 0:
 				missing.append(pattern)
 
 		if missing:
@@ -219,16 +261,7 @@ class DependencyMapGenerator:
 			print("Le fichier HTML n'a pas été modifié — vérifie que le template contient bien ces déclarations 'const'.")
 			return False
 
-		if backup:
-			backup_path = output_path + ".bak"
-			try:
-				with open(backup_path, 'w', encoding='utf-8') as f:
-					f.write(open(output_path, encoding='utf-8').read())
-				print(f"→ Sauvegarde créée : {backup_path}")
-			except OSError:
-				print(f"Impossible de créer la sauvegarde {backup_path}")
-
-		with open(output_path, 'w', encoding='utf-8') as f:
+		with open(output_path, "w", encoding="utf-8") as f:
 			f.write(html)
 
 		return True
@@ -238,7 +271,7 @@ class DependencyMapGenerator:
 		if multi_def:
 			print(f"\n{len(multi_def)} fonction(s) définie(s) dans plusieurs fichiers (résolution d'appel ambiguë) :")
 			for fn, fs in sorted(multi_def.items()):
-				print(f"   - {fn}() → {', '.join(fs)}")
+				print(f"   - {fn}() -> {', '.join(fs)}")
 
 		empty_c = [f for f, info in nodes.items() if not info["is_header"] and not info["funcs"]]
 		if empty_c:
@@ -274,16 +307,18 @@ class DependencyMapGenerator:
 
 		title = config.get("title") or os.path.basename(os.path.abspath(src).rstrip(os.sep))
 		n_c_files = sum(1 for i in nodes.values() if not i["is_header"])
-		subtitle = f"{os.path.abspath(src)} · {len(nodes)} fichiers ({n_c_files} .c) · {len(edges)} liens (recalculé depuis le code source)"
+		subtitle = f"{os.path.abspath(src)} · {len(nodes)} fichiers ({n_c_files} .c) · {len(edges)} liens"
 
-		ok = self.inject_html(output, title, subtitle, nodes, edges, colors, positions, config.get("backup", False))
+		ok = self.inject_html(
+			output, title, subtitle, nodes, edges, colors, positions, config.get("backup", False)
+		)
 		if not ok:
 			sys.exit(1)
 
 		all_groups = {info["group"] for info in nodes.values()}
 
 		print()
-		print("✓ Carte générée avec succès")
+		print("[OK] Carte générée avec succès")
 		print(f"  Nœuds          : {len(nodes)}")
 		print(f"  Arêtes         : {len(edges)}")
 		print(f"  Groupes        : {len(all_groups)}")
@@ -292,10 +327,11 @@ class DependencyMapGenerator:
 
 		self.print_consistency_report(nodes, func_defined_in)
 
+
 def hsl_to_hex(h, s, l):
-	rgb = colorsys.hls_to_rgb((h % 360) / 360.0, l, s)
-	r, g, b = rgb
-	return "#{:02x}{:02x}{:02x}".format(round(r * 255), round(g * 255), round(b * 255))
+	r, g, b = colorsys.hls_to_rgb((h % 360) / 360.0, l, s)
+	return f"#{round(r * 255):02x}{round(g * 255):02x}{round(b * 255):02x}"
+
 
 def load_group_overrides(path):
 	if not path:
@@ -303,12 +339,13 @@ def load_group_overrides(path):
 	with open(path, encoding="utf-8") as f:
 		return json.load(f)
 
+
 def auto_group(name):
 	n = os.path.splitext(name)[0]
 	n = re.sub(r"[-_]\d+$", "", n)
-	n = re.split(r"[_\-]", n, maxsplit=1)[0]
-	n = n.strip()
+	n = re.split(r"[_\-]", n, maxsplit=1)[0].strip()
 	return n.lower() if n else "other"
+
 
 def get_group(name, overrides):
 	stem = os.path.splitext(name)[0]
@@ -317,82 +354,109 @@ def get_group(name, overrides):
 			return group
 	return auto_group(name)
 
+
 def strip_comments(src):
-	src = re.sub(r'//[^\n]*', '', src)
-	src = re.sub(r'/\*.*?\*/', '', src, flags=re.DOTALL)
+	src = re.sub(r"//[^\n]*", "", src)
+	src = re.sub(r"/\*.*?\*/", "", src, flags=re.DOTALL)
 	src = re.sub(r'"[^"]*"', '""', src)
 	return src
 
+
+def _read_stripped_lines(path):
+	with open(path, encoding="utf-8", errors="replace") as f:
+		return strip_comments(f.read()).split("\n")
+
+
 def get_includes(path):
 	incs = []
-	for line in open(path, encoding='utf-8', errors='replace'):
-		m = re.match(r'\s*#\s*include\s+"([^"]+)"', line)
-		if m:
-			incs.append(m.group(1))
+	with open(path, encoding="utf-8", errors="replace") as f:
+		for line in f:
+			m = re.match(r'\s*#\s*include\s+"([^"]+)"', line)
+			if m:
+				incs.append(m.group(1))
 	return incs
 
+
 def get_defined_funcs(path):
-	lines = strip_comments(open(path, encoding='utf-8', errors='replace').read()).split('\n')
+	lines = _read_stripped_lines(path)
 	funcs = []
-	i = 0
-	while i < len(lines):
-		m = FUNC_START_RE.match(lines[i].strip())
-		if m:
-			fn = m.group(1)
-			if fn not in SKIP_KEYWORDS and not fn.startswith('_'):
-				found_open = False
-				found_semi = False
-				for j in range(i, min(i + 20, len(lines))):
-					chunk = lines[j].strip()
-					if '{' in chunk:
-						found_open = True
-						break
-					if ';' in chunk:
-						found_semi = True
-						break
-				if found_open and not found_semi:
-					funcs.append(fn)
-		i += 1
+	for i, raw_line in enumerate(lines):
+		m = FUNC_START_RE.match(raw_line.strip())
+		if not m:
+			continue
+		fn = m.group(1)
+		if fn in SKIP_KEYWORDS or fn.startswith("_"):
+			continue
+		found_open = False
+		found_semi = False
+		for chunk in (lines[j].strip() for j in range(i, min(i + 20, len(lines)))):
+			if "{" in chunk:
+				found_open = True
+				break
+			if ";" in chunk:
+				found_semi = True
+				break
+		if found_open and not found_semi:
+			funcs.append(fn)
 	return list(dict.fromkeys(funcs))
+
+
+def get_static_funcs(path):
+	lines = _read_stripped_lines(path)
+	statics = []
+	for i, raw_line in enumerate(lines):
+		m = STATIC_DEF_RE.match(raw_line.strip())
+		if not m:
+			continue
+		fn = m.group(1)
+		if fn in SKIP_KEYWORDS or fn.startswith("_"):
+			continue
+		window = "\n".join(lines[i : min(i + 20, len(lines))])
+		if "{" in window and ";" not in window.split("{", 1)[0]:
+			statics.append(fn)
+	return list(dict.fromkeys(statics))
+
 
 def get_declared_funcs(path):
 	funcs = []
-	for line in strip_comments(open(path, encoding='utf-8', errors='replace').read()).split('\n'):
-		line = line.strip()
-		if not (';' in line and '(' in line):
+	for raw_line in _read_stripped_lines(path):
+		line = raw_line.strip()
+		if not (";" in line and "(" in line):
 			continue
 		m = FUNC_START_RE.match(line)
 		if m:
 			fn = m.group(1)
-			if fn not in SKIP_KEYWORDS and not fn.startswith('_'):
+			if fn not in SKIP_KEYWORDS and not fn.startswith("_"):
 				funcs.append(fn)
 	return list(dict.fromkeys(funcs))
 
+
 def get_calls_with_caller(path):
-	lines = strip_comments(open(path, encoding='utf-8', errors='replace').read()).split('\n')
+	lines = _read_stripped_lines(path)
 	result = {}
 	current_func = None
 	brace_depth = 0
-	for line in lines:
-		s = line.strip()
+	for raw_line in lines:
+		s = raw_line.strip()
 		if brace_depth == 0:
 			m = FUNC_START_RE.match(s)
 			if m:
 				fn = m.group(1)
-				if fn not in SKIP_KEYWORDS and not fn.startswith('_'):
+				if fn not in SKIP_KEYWORDS and not fn.startswith("_"):
 					current_func = fn
-			brace_depth += s.count('{') - s.count('}')
+			brace_depth += s.count("{") - s.count("}")
 			continue
-		brace_depth += s.count('{') - s.count('}')
+		brace_depth += s.count("{") - s.count("}")
 		if current_func:
 			for m in CALL_RE.finditer(s):
 				callee = m.group(1)
-				if callee not in SKIP_KEYWORDS and not callee.startswith('_'):
+				if callee not in SKIP_KEYWORDS and not callee.startswith("_"):
 					result.setdefault(callee, set()).add(current_func)
 		if brace_depth <= 0:
 			brace_depth = 0
 			current_func = None
 	return result
+
 
 def interactive_form(defaults):
 	print("=== Configuration de la carte de dépendances ===\n")
@@ -403,11 +467,9 @@ def interactive_form(defaults):
 		sys.exit(0)
 
 	output = os.path.join(OUTPUT_DIR, "Dependency_map.html")
-
 	title = input(f"Titre du projet [{defaults.get('title') or ''}]: ").strip()
 
-	ext_raw = defaults.get("ext")
-	default_ext = ext_raw or ",".join(sorted(DEFAULT_EXTENSIONS))
+	default_ext = defaults.get("ext") or ",".join(sorted(DEFAULT_EXTENSIONS))
 	ext = input(f"Extensions à scanner [{default_ext}]: ").strip() or default_ext
 
 	groups = input(f"Fichier JSON de groupes (optionnel) [{defaults.get('groups') or ''}]: ").strip()
@@ -438,18 +500,23 @@ def interactive_form(defaults):
 		print("Annulé.")
 		sys.exit(0)
 
-	defaults["src"] = src
-	defaults["output"] = output
-	defaults["title"] = title or None
-	defaults["ext"] = ext
-	defaults["groups"] = groups or None
-	defaults["recursive"] = recursive
-	defaults["backup"] = backup
+	defaults.update({
+		"src": src,
+		"output": output,
+		"title": title or None,
+		"ext": ext,
+		"groups": groups or None,
+		"recursive": recursive,
+		"backup": backup,
+	})
 	return defaults
+
 
 def main():
 	config = interactive_form({"recursive": True, "backup": False})
 	generator = DependencyMapGenerator()
 	generator.run(config)
 
-main()
+
+if __name__ == "__main__":
+	main()

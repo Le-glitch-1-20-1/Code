@@ -2,12 +2,6 @@
 #include <stdio.h>
 #include <string.h>
 
-static void replace_ext_to_o(const char *rel_c, char *out, size_t out_sz) {
-	snprintf(out, out_sz, "%s", rel_c);
-	char *dot = strrchr(out, '.');
-	if (dot && strcmp(dot, ".c") == 0) strcpy(dot, ".o");
-}
-
 static int copy_template_into(FILE *out, const char *base_dir, const char *tpl_name) {
 	char path[4160];
 	snprintf(path, sizeof(path), "%s/templates/%s.mk", base_dir, tpl_name);
@@ -53,7 +47,7 @@ int write_makefile(const char *target_dir, const char *base_dir,
 	if (deps_count > 0) fprintf(f, "\n");
 
 	if (cc_override) fprintf(f, "CC             ?= %s\n", cc_override);
-	fprintf(f, "DEPS_CFLAGS    := -I include/");
+	fprintf(f, "DEPS_CFLAGS    := -Iinclude");
 	for (size_t i = 0; i < deps_count; ++i)
 		if (deps[i].cflags && *deps[i].cflags) fprintf(f, " %s", deps[i].cflags);
 	fprintf(f, "\n");
@@ -73,24 +67,19 @@ int write_makefile(const char *target_dir, const char *base_dir,
 	fprintf(f, "SRC         := \\\n");
 	for (size_t i = 0; i < c_files->count; ++i)
 		fprintf(f, "\t$(SRC_DIR)/%s%s\n", c_files->items[i], (i + 1 < c_files->count) ? " \\" : "");
-	fprintf(f, "\nOBJ         := \\\n");
-	for (size_t i = 0; i < c_files->count; ++i) {
-		char o_rel[4096];
-		replace_ext_to_o(c_files->items[i], o_rel, sizeof(o_rel));
-		fprintf(f, "\t$(OBJ_DIR)/%s%s\n", o_rel, (i + 1 < c_files->count) ? " \\" : "");
-	}
 	fprintf(f, "\n");
 
 	if (copy_template_into(f, base_dir, tpl) != 0) {
 		if (copy_template_into(f, base_dir, "linux") != 0) {
 			fprintf(f, "CC             ?= gcc\n");
 			fprintf(f, "CFLAGS         += -Wall -Wextra -Werror -MMD -MP $(DEPS_CFLAGS)\n");
-			fprintf(f, "LDFLAGS        += $(DEPS_LDFLAGS)\n");
-			fprintf(f, "LDLIBS         += $(DEPS_LDLIBS)\n\n");
-			fprintf(f, "all: $(NAME)\n\n$(NAME): $(OBJ)\n\t$(CC) $(CFLAGS) $(OBJ) -o $@ $(LDFLAGS) $(LDLIBS)\n\n");
+			fprintf(f, "LDFLAGS        += $(DEPS_LDFLAGS) $(DEPS_LDLIBS)\n");
+			fprintf(f, "TARGET         := $(NAME)\n");
+			fprintf(f, "OBJ            := $(patsubst $(SRC_DIR)/%%.c,$(OBJ_DIR)/%%.o,$(SRC))\n\n");
+			fprintf(f, "all: $(TARGET)\n\n$(TARGET): $(OBJ)\n\t$(CC) $(CFLAGS) $(OBJ) -o $@ $(LDFLAGS)\n\n");
 			fprintf(f, "$(OBJ_DIR)/%%.o: $(SRC_DIR)/%%.c\n\t@mkdir -p $(dir $@)\n\t$(CC) $(CFLAGS) -c $< -o $@\n\n");
 			fprintf(f, "-include $(OBJ:.o=.d)\n\n");
-			fprintf(f, "clean:\n\trm -rf $(OBJ_DIR)\n\nfclean: clean\n\trm -f $(NAME)\n\nre: fclean all\n\n.PHONY: all clean fclean re\n");
+			fprintf(f, "clean:\n\trm -rf $(OBJ_DIR)\n\nfclean: clean\n\trm -f $(TARGET)\n\nre: fclean all\n\n.PHONY: all clean fclean re\n");
 		}
 	}
 
