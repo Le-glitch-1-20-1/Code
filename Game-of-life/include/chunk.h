@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/17 07:13:14 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/06/24 11:00:29 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 15:09:08 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -59,8 +59,8 @@ void			set_cell_global(t_chunk_map *m, int x, int y, int v);
 int				get_cell_global(const t_chunk_map *m, int x, int y);
 
 // chunk.c
-void			chunk_clear(t_chunk *c);
 void			chunk_set(t_chunk *c, int x, int y, int v);
+void			chunk_clear(t_chunk *c);
 int				chunk_get(const t_chunk *c, int x, int y);
 int				chunk_is_dead(const t_chunk *c);
 

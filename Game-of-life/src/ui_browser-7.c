@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/21 23:05:17 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/06/27 08:37:52 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 16:19:35 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -47,7 +47,7 @@ void	browser_draw_preview(t_browser_view v, char names[MAX_RLE][128],
 		preview_no_hover_msg(pr, lh);
 }
 
-static bool	browser_finish(t_browser_view v, int *count,
+bool	browser_finish(t_browser_view v, int *count,
 				t_search_state st)
 {
 	if (ui_button((Rectangle){v.p.x + v.pw / 2 - 65, v.p.y + v.ph - 42,
@@ -60,7 +60,7 @@ static bool	browser_finish(t_browser_view v, int *count,
 	return (false);
 }
 
-static bool	browser_draw_content(t_browser_view v, char names[MAX_RLE][128],
+bool	browser_draw_content(t_browser_view v, char names[MAX_RLE][128],
 				t_search_state st, t_browser_ctx bc)
 {
 	int		filtered[MAX_RLE];

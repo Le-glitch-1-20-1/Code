@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/21 23:08:21 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/06/27 12:00:00 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 13:27:16 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -73,7 +73,7 @@ void	handle_save_zone_ready(t_app *app, const char *out_path)
 {
 	t_rect	r;
 
-	if (system("mkdir -p assets/patterns") != 0)
+	if (system("mkdir -p assets") != 0)
 	{
 	}
 	r = (t_rect){app->save_zone.x0, app->save_zone.y0,

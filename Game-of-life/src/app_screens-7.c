@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/17 07:05:42 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/06/24 11:23:02 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 14:59:25 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,10 +29,21 @@ void	draw_frame(t_app *app)
 	EndDrawing();
 }
 
+void	record_pop_history(t_app *app)
+{
+	int	alive;
+	int	idx;
+
+	alive = map_alive_count(&app->map);
+	idx = app->pop_count % POP_HISTORY_LEN;
+	app->pop_history[idx] = alive;
+	app->pop_count++;
+	if (alive > app->pop_max)
+		app->pop_max = alive;
+}
+
 void	update(t_app *app, float dt)
 {
-	int		alive;
-	int		idx;
 	float	td;
 	int		steps;
 
@@ -54,12 +65,5 @@ void	update(t_app *app, float dt)
 	if (app->tick_acc > td)
 		app->tick_acc = td;
 	if (steps > 0)
-	{
-		alive = map_alive_count(&app->map);
-		idx = app->pop_count % POP_HISTORY_LEN;
-		app->pop_history[idx] = alive;
-		app->pop_count++;
-		if (alive > app->pop_max)
-			app->pop_max = alive;
-	}
+		record_pop_history(app);
 }

@@ -83,7 +83,6 @@ SRC         := \
 	$(SRC_DIR)/ui_icons-2.c \
 	$(SRC_DIR)/ui_icons-3.c \
 	$(SRC_DIR)/ui_icons-4.c \
-	$(SRC_DIR)/ui_icons-5.c \
 	$(SRC_DIR)/ui_keybinds-1.c \
 	$(SRC_DIR)/ui_keybinds-2.c \
 	$(SRC_DIR)/ui_keybinds-3.c \

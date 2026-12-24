@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/17 07:14:30 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/06/23 22:49:56 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 17:41:13 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,12 +29,11 @@ void	sz_draw_info(t_save_zone_state *sz, Rectangle p, int pw)
 		sz->x0, sz->y0, sz->x1, sz->y1);
 	DrawText(info2, (int)p.x + 24, (int)p.y + 78, FS - 2, ui_c_dim());
 	DrawText("Nom du fichier :", (int)p.x + 24, (int)p.y + 98, FS, ui_c_dim());
-	DrawText("(-> assets/patterns/)", (int)p.x + 24, (int)p.y + 116,
+	DrawText("(-> assets/)", (int)p.x + 24, (int)p.y + 116,
 		FS - 2, ui_c_dim());
 }
 
-static void	sz_draw_name_text(Rectangle box, t_save_zone_state *sz,
-				bool editing)
+void	sz_draw_name_text(Rectangle box, t_save_zone_state *sz, bool editing)
 {
 	char	display[80];
 

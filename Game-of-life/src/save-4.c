@@ -6,11 +6,32 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/17 07:09:04 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/06/25 09:05:22 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 15:50:58 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "save.h"
+
+void	rle_parse_chars(t_rle_ctx *ctx, char *p, int *done)
+{
+	int	count;
+
+	while (*p && !*done)
+	{
+		if (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n')
+		{
+			p++;
+			continue ;
+		}
+		count = 0;
+		while (isdigit((unsigned char)*p))
+			count = count * 10 + (*p++ - '0');
+		if (count == 0)
+			count = 1;
+		if (*p)
+			*done = rle_parse_tag(ctx, *p++, count);
+	}
+}
 
 int	rle_parse_tag(t_rle_ctx *ctx, char tag, int count)
 {
@@ -37,27 +58,6 @@ int	rle_parse_tag(t_rle_ctx *ctx, char tag, int count)
 	else if (tag == '!')
 		return (1);
 	return (0);
-}
-
-void	rle_parse_chars(t_rle_ctx *ctx, char *p, int *done)
-{
-	int	count;
-
-	while (*p && !*done)
-	{
-		if (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n')
-		{
-			p++;
-			continue ;
-		}
-		count = 0;
-		while (isdigit((unsigned char)*p))
-			count = count * 10 + (*p++ - '0');
-		if (count == 0)
-			count = 1;
-		if (*p)
-			*done = rle_parse_tag(ctx, *p++, count);
-	}
 }
 
 int	rle_read_file(FILE *f, t_rle_ctx *ctx)

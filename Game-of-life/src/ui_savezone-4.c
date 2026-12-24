@@ -6,14 +6,14 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/27 21:05:20 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/06/27 21:05:20 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/24 17:42:41 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "ui.h"
 
-static bool	sz_phase1_save(t_save_zone_state *sz, char *out_path,
-				int path_len, bool *editing)
+bool	sz_phase1_save(t_save_zone_state *sz, char *out_path, int path_len,
+		bool *editing)
 {
 	const char	*nm;
 
@@ -21,7 +21,7 @@ static bool	sz_phase1_save(t_save_zone_state *sz, char *out_path,
 		nm = sz->name_buf;
 	else
 		nm = "mon_pattern";
-	snprintf(out_path, path_len, "assets/patterns/%s.rle", nm);
+	snprintf(out_path, path_len, "assets/%s.rle", nm);
 	*editing = false;
 	return (true);
 }
