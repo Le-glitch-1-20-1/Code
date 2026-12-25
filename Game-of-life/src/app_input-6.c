@@ -6,13 +6,13 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/21 23:08:03 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 23:06:16 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/25 11:01:04 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "app.h"
 
-static bool	is_modifier_active(int mod_key)
+bool	is_modifier_active(int mod_key)
 {
 	if (IsKeyDown(mod_key))
 		return (true);

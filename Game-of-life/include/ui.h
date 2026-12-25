@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/21 23:01:58 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 23:08:33 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/25 11:11:11 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -260,6 +260,15 @@ typedef struct s_prev_scale
 	float	cw;
 }	t_prev_scale;
 
+typedef enum e_kb_display_layout
+{
+	KB_LAYOUT_AUTO = 0,
+	KB_LAYOUT_QWERTY,
+	KB_LAYOUT_AZERTY
+}	t_kb_display_layout;
+
+extern t_kb_display_layout	g_kb_layout;
+
 // ui_browser-1.c
 void				browser_scan_dir(const char *dirpath,
 						char names[MAX_RLE][128], int *count);
@@ -396,6 +405,12 @@ const char			*kname_mod(int k);
 const char			*kname_arrow(int k);
 const char			*kname_fn(int k, char *buf);
 const char			*kname(int k);
+bool				kb_layout_from_cmd(const char *cmd);
+bool				kb_is_azerty_active(void);
+char				kname_azerty_letter(int k);
+const char			*kname_sided_mod(int k);
+const char			*kname_arrow_and_pad(int k);
+const char			*kname_punct(int k, char *buf, bool azerty);
 
 // ui_keybinds-2.c
 void				kb_draw_sep(t_kb_view v, int cy, const t_kb_entry *e,

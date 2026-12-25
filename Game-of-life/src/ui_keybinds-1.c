@@ -6,23 +6,13 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/17 07:20:27 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 23:45:36 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/25 11:11:05 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include "ui.h"
 
-typedef enum e_kb_display_layout
-{
-	KB_LAYOUT_AUTO = 0,
-	KB_LAYOUT_QWERTY,
-	KB_LAYOUT_AZERTY
-}	t_kb_display_layout;
-
-static t_kb_display_layout	g_kb_layout = KB_LAYOUT_AUTO;
+t_kb_display_layout	g_kb_layout = KB_LAYOUT_AUTO;
 
 const t_kb_entry	g_kb_table[] = {
 {NULL, "Navigation", -1},
@@ -55,7 +45,7 @@ const t_kb_entry	g_kb_table[] = {
 {"Load RLE", NULL, (int)offsetof(t_key_config, load)},
 };
 
-static bool	kb_layout_from_cmd(const char *cmd)
+bool	kb_layout_from_cmd(const char *cmd)
 {
 	FILE	*fp;
 	char	line[256];
@@ -78,7 +68,7 @@ static bool	kb_layout_from_cmd(const char *cmd)
 	return (found);
 }
 
-static bool	kb_is_azerty_active(void)
+bool	kb_is_azerty_active(void)
 {
 	const char	*env;
 
@@ -99,7 +89,7 @@ static bool	kb_is_azerty_active(void)
 	return (true);
 }
 
-static char	kname_azerty_letter(int k)
+char	kname_azerty_letter(int k)
 {
 	if (k == KEY_Q)
 		return ('A');
@@ -170,7 +160,7 @@ const char	*kname_mod(int k)
 	return (NULL);
 }
 
-static const char	*kname_sided_mod(int k)
+const char	*kname_sided_mod(int k)
 {
 	if (k == KEY_LEFT_SHIFT)
 		return ("L-SHIFT");
@@ -191,7 +181,7 @@ static const char	*kname_sided_mod(int k)
 	return (NULL);
 }
 
-static const char	*kname_arrow_and_pad(int k)
+const char	*kname_arrow_and_pad(int k)
 {
 	if (k == KEY_UP)
 		return ("UP");
@@ -216,7 +206,7 @@ static const char	*kname_arrow_and_pad(int k)
 	return (NULL);
 }
 
-static const char	*kname_punct(int k, char *buf, bool azerty)
+const char	*kname_punct(int k, char *buf, bool azerty)
 {
 	if (azerty && k == KEY_SEMICOLON)
 		return ("M");

@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/21 23:01:17 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 22:08:56 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/25 11:01:17 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -209,6 +209,7 @@ void	handle_no_ctrl(t_app *app);
 void	handle_speed(t_app *app);
 void	handle_game_zoom_pan(t_app *app, Vector2 *mouse, bool *on_ui);
 void	handle_game_input(t_app *app);
+bool	is_modifier_active(int mod_key);
 
 // app_input-7.c
 void	bresenham_step(int *x0, int *y0, t_bresenham *b);

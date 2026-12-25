@@ -6,18 +6,13 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/24 18:25:08 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 23:06:24 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/25 11:11:42 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include "raylib.h"
 #include "keybind_persist.h"
-#include "ui.h"
 
-static bool	is_sided_modifier_key(int key)
+bool	is_sided_modifier_key(int key)
 {
 	return (key == KEY_LEFT_CONTROL || key == KEY_RIGHT_CONTROL
 		|| key == KEY_LEFT_SHIFT || key == KEY_RIGHT_SHIFT
