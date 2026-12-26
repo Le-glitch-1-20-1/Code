@@ -6,58 +6,11 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/27 21:05:20 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 22:14:48 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/26 23:04:57 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ui.h"
-
-void	toolbar_speed_slider(int *x, int pad, int bsz, float *speed)
-{
-	int			sw2;
-	int			ty;
-	int			pos;
-	float		t;
-	Rectangle	hit;
-
-	sw2 = 110;
-	ty = pad + bsz / 2 - 2;
-	DrawRectangle(*x, ty, sw2, 4, ui_c_border());
-	t = (*speed - 1.0f) / 119.0f;
-	if (t < 0.0f)
-		t = 0.0f;
-	if (t > 1.0f)
-		t = 1.0f;
-	pos = (int)(sw2 * t);
-	DrawRectangle(*x, ty, pos, 4, ui_c_hi());
-	DrawCircle(*x + pos, ty + 2, 5, ui_c_hi());
-	hit = (Rectangle){(float)(*x - 6), (float)pad, (float)(sw2 + 12),
-		(float)bsz};
-	if (CheckCollisionPointRec(GetMousePosition(), hit)
-		&& IsMouseButtonDown(MOUSE_BUTTON_LEFT))
-	{
-		t = (GetMousePosition().x - *x) / sw2;
-		if (t < 0.0f)
-			t = 0.0f;
-		if (t > 1.0f)
-			t = 1.0f;
-		*speed = 1.0f + t * 119.0f;
-	}
-	*x += sw2 + 28;
-}
-
-void	toolbar_speed(int *x, int pad, int bsz, float *speed)
-{
-	char	buf[8];
-
-	DrawText("SPD", *x, pad + (bsz - FS) / 2, FS, ui_c_dim());
-	*x += MeasureText("SPD", FS) + 6;
-	toolbar_speed_slider(x, pad, bsz, speed);
-	snprintf(buf, sizeof(buf), "%.0f", *speed);
-	DrawText(buf, *x - 22, pad + (bsz - FS) / 2, FS, ui_c_hi());
-}
-
-t_ui_action	toolbar_draw_actions(int *x, t_toolbar_geom g, t_toolbar_state st)
+static t_ui_action	toolbar_draw_actions(int *x, t_toolbar_geom g, t_toolbar_state st)
 {
 	t_ui_action	act;
 

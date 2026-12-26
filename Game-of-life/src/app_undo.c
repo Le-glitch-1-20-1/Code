@@ -5,14 +5,12 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/06/17 07:17:39 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 22:04:28 by le-glitch        ###   ########.fr       */
+/*   Created: 2026/12/26 12:07:40 by le-glitch         #+#    #+#             */
+/*   Updated: 2026/12/26 12:12:32 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "app.h"
-
-void	recalc_pop_max(t_app *app)
+static void	recalc_pop_max(t_app *app)
 {
 	int	i;
 	int	n;

@@ -6,38 +6,11 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/17 07:04:52 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 21:56:13 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/26 19:57:33 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ui.h"
-
-void	theme_btn_draw(Rectangle tr, t_color_theme ti, bool thov, char tt[48])
-{
-	if (thov)
-		DrawRectangleRec(tr, ui_c_hover());
-	else
-		DrawRectangleRec(tr, ui_c_panel());
-	if (thov)
-		DrawRectangleLinesEx(tr, 1.0f, ui_c_hi());
-	else
-		DrawRectangleLinesEx(tr, 1.0f, ui_c_border());
-	DrawCircle((int)(tr.x + tr.width / 2), (int)(tr.y + tr.height / 2),
-		tr.width * 0.3f, ti.cell);
-	if (thov)
-		DrawCircleLines((int)(tr.x + tr.width / 2),
-			(int)(tr.y + tr.height / 2), tr.width * 0.3f, ui_c_hi());
-	else
-		DrawCircleLines((int)(tr.x + tr.width / 2),
-			(int)(tr.y + tr.height / 2), tr.width * 0.3f, ui_c_border());
-	if (thov)
-	{
-		snprintf(tt, 48, "Theme: %s", ti.name);
-		draw_tooltip(tr, tt);
-	}
-}
-
-t_ui_action	toolbar_view_theme(int *x, t_toolbar_geom g, int theme_idx,
+static t_ui_action	toolbar_view_theme(int *x, t_toolbar_geom g, int theme_idx,
 				t_ui_action act)
 {
 	t_color_theme	ti;
@@ -59,6 +32,39 @@ t_ui_action	toolbar_view_theme(int *x, t_toolbar_geom g, int theme_idx,
 	return (act);
 }
 
+static t_ui_action	toolbar_tools_btns(int *x, int pad, int bsz)
+{
+	t_ui_action		act;
+	t_toolbar_geom	g;
+
+	g = (t_toolbar_geom){pad, bsz};
+	act = UI_ACTION_NONE;
+	if (toolbar_btn(x, g, icon_copy, "Copy zone"))
+		act = UI_ACTION_COPY_ZONE;
+	if (act == UI_ACTION_NONE && toolbar_btn(x, g, icon_paste, "Paste"))
+		act = UI_ACTION_PASTE;
+	if (act == UI_ACTION_NONE && toolbar_btn(x, g, icon_clear_zone,
+			"Clear zone"))
+		act = UI_ACTION_CLEAR_ZONE;
+	return (act);
+}
+
+static t_ui_action	toolbar_tools(int *x, int pad, int bsz)
+{
+	t_ui_action		act;
+	t_toolbar_geom	g;
+
+	g = (t_toolbar_geom){pad, bsz};
+	act = UI_ACTION_NONE;
+	DrawLine(*x + 3, pad + 2, *x + 3, pad + bsz - 2, ui_c_border());
+	*x += 12;
+	if (toolbar_btn(x, g, icon_random, "Random"))
+		act = UI_ACTION_RANDOM;
+	if (act == UI_ACTION_NONE)
+		act = toolbar_tools_btns(x, pad, bsz);
+	return (act);
+}
+
 t_ui_action	toolbar_view(int *x, int pad, int bsz, int theme_idx)
 {
 	t_ui_action		act;
@@ -77,4 +83,25 @@ t_ui_action	toolbar_view(int *x, int pad, int bsz, int theme_idx)
 		act = UI_ACTION_TOGGLE_CHUNK_DEBUG;
 	act = toolbar_view_theme(x, g, theme_idx, act);
 	return (act);
+}
+
+void	toolbar_center_crosshair(Rectangle rb, bool hov2)
+{
+	float	r2;
+	float	cx2;
+	float	cy2;
+	Color	col;
+
+	r2 = rb.width * 0.35f * 0.8f;
+	cx2 = rb.x + rb.width / 2;
+	cy2 = rb.y + rb.height / 2;
+	if (hov2)
+		col = ui_c_hi();
+	else
+		col = ui_c_text();
+	DrawLineEx((Vector2){cx2 - r2, cy2}, (Vector2){cx2 + r2, cy2}, 1.5f, col);
+	DrawLineEx((Vector2){cx2, cy2 - r2}, (Vector2){cx2, cy2 + r2}, 1.5f, col);
+	DrawCircleLines((int)cx2, (int)cy2, (int)(r2 * 0.6f), col);
+	if (hov2)
+		draw_tooltip(rb, "Center");
 }

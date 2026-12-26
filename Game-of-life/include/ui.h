@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/21 23:01:58 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/25 11:11:11 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/26 09:58:30 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -154,7 +154,7 @@ typedef struct s_kb_entry
 	int				offset;
 }	t_kb_entry;
 
-typedef void			(*t_icon_draw)(
+typedef void				(*t_icon_draw)(
 	float cx,
 	float cy,
 	float r,
@@ -267,8 +267,6 @@ typedef enum e_kb_display_layout
 	KB_LAYOUT_AZERTY
 }	t_kb_display_layout;
 
-extern t_kb_display_layout	g_kb_layout;
-
 // ui_browser-1.c
 void				browser_scan_dir(const char *dirpath,
 						char names[MAX_RLE][128], int *count);
@@ -304,7 +302,8 @@ void				draw_preview_node(const t_chunk *c, t_bbox box,
 						t_prev_scale s);
 void				draw_rle_preview_cells(t_chunk_map *map, Rectangle dest,
 						t_bbox box);
-bool				load_preview_cache(const char *path, t_chunk_map *cached_map);
+bool				load_preview_cache(const char *path,
+						t_chunk_map *cached_map);
 t_prev_scale		compute_preview_scale(t_bbox box, Rectangle dest);
 
 // ui_browser-6.c
@@ -398,6 +397,7 @@ void				icon_clear(float cx, float cy, float r, Color c);
 void				icon_paste(float cx, float cy, float r, Color c);
 
 // ui_keybinds-1.c
+extern t_kb_display_layout	g_kb_layout;
 const t_kb_entry	*kb_table_at(int idx);
 int					kb_table_offset(int idx);
 int					*kb_field(t_key_config *cfg, int offset);
@@ -523,7 +523,8 @@ t_ui_action			toolbar_tools(int *x, int pad, int bsz);
 t_ui_action			toolbar_center_btn(int *x, int pad, int bsz);
 
 // ui_toolbar-4.c
-void				toolbar_speed_slider(int *x, int pad, int bsz, float *speed);
+void				toolbar_speed_slider(int *x, int pad, int bsz,
+						float *speed);
 void				toolbar_speed(int *x, int pad, int bsz, float *speed);
 t_ui_action			toolbar_draw_actions(int *x, t_toolbar_geom g,
 						t_toolbar_state st);

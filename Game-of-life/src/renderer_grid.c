@@ -5,12 +5,10 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/06/17 07:24:24 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 15:48:07 by le-glitch        ###   ########.fr       */
+/*   Created: 2026/12/26 17:18:03 by le-glitch         #+#    #+#             */
+/*   Updated: 2026/12/26 17:18:40 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
-
-#include "renderer.h"
 
 void	rdraw_grid_cols(t_camera2d_gol cam, const t_renderer *r,
 				const t_view_bounds *b)
@@ -54,11 +52,4 @@ void	rdraw_grid_rows(t_camera2d_gol cam, const t_renderer *r,
 		}
 		cy++;
 	}
-}
-
-void	renderer_draw_grid(t_camera2d_gol cam, const t_renderer *r,
-			const t_view_bounds *b)
-{
-	rdraw_grid_cols(cam, r, b);
-	rdraw_grid_rows(cam, r, b);
 }

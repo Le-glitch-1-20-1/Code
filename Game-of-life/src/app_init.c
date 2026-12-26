@@ -5,14 +5,12 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/06/17 07:29:40 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 22:18:09 by le-glitch        ###   ########.fr       */
+/*   Created: 2026/12/26 11:47:09 by le-glitch         #+#    #+#             */
+/*   Updated: 2026/12/26 11:53:22 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "app.h"
-
-void	app_init_defaults(t_app *app)
+static void	app_init_defaults(t_app *app)
 {
 	app->cam.offset = (Vector2){800, 450};
 	app->cam.zoom = 12.0f;
@@ -30,7 +28,7 @@ void	app_init_defaults(t_app *app)
 	app->undo_count = 0;
 }
 
-void	app_init_undo(t_app *app)
+static void	app_init_undo(t_app *app)
 {
 	int	i;
 

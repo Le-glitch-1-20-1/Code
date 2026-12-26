@@ -6,11 +6,9 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/27 21:05:20 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/06/27 21:05:20 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/26 22:51:59 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
-
-#include "ui.h"
 
 Color	ui_c_yellow(void)
 {
@@ -30,9 +28,4 @@ Color	ui_c_overlay(void)
 Color	ui_c_accent2(void)
 {
 	return ((Color){80, 195, 145, 255});
-}
-
-Color	ui_c_orange(void)
-{
-	return ((Color){220, 140, 50, 255});
 }

@@ -6,64 +6,34 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/27 21:05:20 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 21:55:43 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/26 19:27:10 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ui.h"
-
-bool	sz_phase1_save(t_save_zone_state *sz, char *out_path, int path_len,
-		bool *editing)
+static t_bbox	sz_normalize_box(t_save_zone_state *sz)
 {
-	const char	*nm;
+	t_bbox	box;
 
-	if (sz->name_buf[0])
-		nm = sz->name_buf;
-	else
-		nm = "my_pattern";
-	snprintf(out_path, path_len, "assets/%s.rle", nm);
-	*editing = false;
-	return (true);
+	box = (t_bbox){sz->x0, sz->y0, sz->x1, sz->y1};
+	if (box.x0 > box.x1)
+	{
+		box.x0 = sz->x1;
+		box.x1 = sz->x0;
+	}
+	if (box.y0 > box.y1)
+	{
+		box.y0 = sz->y1;
+		box.y1 = sz->y0;
+	}
+	return (box);
 }
 
-bool	sz_phase1(t_save_zone_state *sz, char *out_path, int path_len)
+void	sz_phase0_draw(t_save_zone_state *sz, t_camera2d_gol cam)
 {
-	static bool	editing = false;
-	Rectangle	p;
-	int			pw;
-	int			ph;
-
-	pw = 480;
-	ph = 230;
-	overlay();
-	p = (Rectangle){(GetScreenWidth() - pw) / 2.0f,
-		(GetScreenHeight() - ph) / 2.0f, pw, ph};
-	panel_draw(p, ui_c_panel(), ui_c_hi());
-	sz_draw_info(sz, p, pw);
-	sz_draw_namefield(sz, p, pw, &editing);
-	if (ui_button((Rectangle){p.x + 24, p.y + ph - 46, 160, 34},
-		"Save", false) == BTN_CLICKED
-		|| (editing && IsKeyPressed(KEY_ENTER)))
-		return (sz_phase1_save(sz, out_path, path_len, &editing));
-	if (ui_button((Rectangle){p.x + pw - 184, p.y + ph - 46, 160, 34},
-		"Cancel", false) == BTN_CLICKED || IsKeyPressed(KEY_ESCAPE))
+	if (!sz->dragging)
 	{
-		editing = false;
-		sz->cancelled = true;
+		sz_draw_empty();
+		return ;
 	}
-	return (false);
-}
-
-bool	ui_draw_save_zone(t_save_zone_state *sz, t_camera2d_gol cam,
-		char *out_path, int path_len)
-{
-	if (sz->phase == 0)
-	{
-		sz_phase0_input(sz, cam);
-		sz_phase0_draw(sz, cam);
-		if (IsKeyPressed(KEY_ESCAPE))
-			sz->cancelled = true;
-		return (false);
-	}
-	return (sz_phase1(sz, out_path, path_len));
+	sz_draw_dragging(sz, cam);
 }

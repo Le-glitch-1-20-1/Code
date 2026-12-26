@@ -1,0 +1,74 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   screen_game.c                                      :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/26 17:23:31 by le-glitch         #+#    #+#             */
+/*   Updated: 2026/12/26 17:25:18 by le-glitch        ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+static void	toolbar_act_clear(t_app *app)
+{
+	push_undo(app);
+	map_free(&app->map);
+	map_init(&app->map);
+	app->generation = 0;
+	app->drawing = false;
+	app->running = false;
+	app->pop_count = 0;
+	app->pop_max = 0;
+}
+
+static void	toolbar_act_save(t_app *app)
+{
+	handle_key_save(app);
+}
+
+void	toolbar_act_paste(t_app *app)
+{
+	ctrl_paste(app);
+}
+
+void	handle_toolbar_act1(t_app *app, t_ui_action act)
+{
+	if (act == UI_ACTION_PLAY)
+		app->running = !app->running;
+	else if (act == UI_ACTION_STEP && !app->running)
+	{
+		simulation_step(&app->map);
+		app->generation++;
+	}
+	else if (act == UI_ACTION_CLEAR)
+		toolbar_act_clear(app);
+	else if (act == UI_ACTION_OPEN_SAVE)
+		toolbar_act_save(app);
+	else if (act == UI_ACTION_OPEN_LOAD)
+	{
+		app->was_running = app->running;
+		app->running = false;
+		app->screen = SCREEN_LOAD;
+	}
+	else if (act == UI_ACTION_RANDOM)
+	{
+		app->was_running = app->running;
+		app->running = false;
+		app->rand_state = (t_random_state){0};
+		app->rand_state.density = 0.3f;
+		app->screen = SCREEN_RANDOM;
+	}
+}
+
+void	handle_toolbar_toggle(t_app *app, t_ui_action act)
+{
+	if (act == UI_ACTION_TOGGLE_GRID)
+		app->show_grid = !app->show_grid;
+	else if (act == UI_ACTION_TOGGLE_HUD)
+		app->show_hud = !app->show_hud;
+	else if (act == UI_ACTION_TOGGLE_CHUNK_DEBUG)
+		app->show_chunk_debug = !app->show_chunk_debug;
+	else if (act == UI_ACTION_NEXT_THEME)
+		app->theme_idx = (app->theme_idx + 1) % THEME_COUNT;
+}

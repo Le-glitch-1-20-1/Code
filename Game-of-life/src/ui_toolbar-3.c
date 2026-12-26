@@ -6,64 +6,58 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/27 21:05:20 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 21:56:24 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/26 20:03:30 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ui.h"
-
-void	toolbar_center_crosshair(Rectangle rb, bool hov2)
+static float	slider_clamp01(float t)
 {
-	float	r2;
-	float	cx2;
-	float	cy2;
-	Color	col;
-
-	r2 = rb.width * 0.35f * 0.8f;
-	cx2 = rb.x + rb.width / 2;
-	cy2 = rb.y + rb.height / 2;
-	if (hov2)
-		col = ui_c_hi();
-	else
-		col = ui_c_text();
-	DrawLineEx((Vector2){cx2 - r2, cy2}, (Vector2){cx2 + r2, cy2}, 1.5f, col);
-	DrawLineEx((Vector2){cx2, cy2 - r2}, (Vector2){cx2, cy2 + r2}, 1.5f, col);
-	DrawCircleLines((int)cx2, (int)cy2, (int)(r2 * 0.6f), col);
-	if (hov2)
-		draw_tooltip(rb, "Center");
+	if (t < 0.0f)
+		return (0.0f);
+	if (t > 1.0f)
+		return (1.0f);
+	return (t);
 }
 
-t_ui_action	toolbar_tools_btns(int *x, int pad, int bsz)
+static void	slider_handle_input(int x, int pad, int bsz, float *speed)
 {
-	t_ui_action		act;
-	t_toolbar_geom	g;
+	Rectangle	hit;
+	float		t;
 
-	g = (t_toolbar_geom){pad, bsz};
-	act = UI_ACTION_NONE;
-	if (toolbar_btn(x, g, icon_copy, "Copy zone"))
-		act = UI_ACTION_COPY_ZONE;
-	if (act == UI_ACTION_NONE && toolbar_btn(x, g, icon_paste, "Paste"))
-		act = UI_ACTION_PASTE;
-	if (act == UI_ACTION_NONE && toolbar_btn(x, g, icon_clear_zone,
-			"Clear zone"))
-		act = UI_ACTION_CLEAR_ZONE;
-	return (act);
+	hit = (Rectangle){(float)(x - 6), (float)pad, 122.0f, (float)bsz};
+	if (CheckCollisionPointRec(GetMousePosition(), hit)
+		&& IsMouseButtonDown(MOUSE_BUTTON_LEFT))
+	{
+		t = slider_clamp01((GetMousePosition().x - x) / 110.0f);
+		*speed = 1.0f + t * 119.0f;
+	}
 }
 
-t_ui_action	toolbar_tools(int *x, int pad, int bsz)
+static void	toolbar_speed_slider(int *x, int pad, int bsz, float *speed)
 {
-	t_ui_action		act;
-	t_toolbar_geom	g;
+	int		ty;
+	int		pos;
+	float	t;
 
-	g = (t_toolbar_geom){pad, bsz};
-	act = UI_ACTION_NONE;
-	DrawLine(*x + 3, pad + 2, *x + 3, pad + bsz - 2, ui_c_border());
-	*x += 12;
-	if (toolbar_btn(x, g, icon_random, "Random"))
-		act = UI_ACTION_RANDOM;
-	if (act == UI_ACTION_NONE)
-		act = toolbar_tools_btns(x, pad, bsz);
-	return (act);
+	ty = pad + bsz / 2 - 2;
+	DrawRectangle(*x, ty, 110, 4, ui_c_border());
+	t = slider_clamp01((*speed - 1.0f) / 119.0f);
+	pos = (int)(110 * t);
+	DrawRectangle(*x, ty, pos, 4, ui_c_hi());
+	DrawCircle(*x + pos, ty + 2, 5, ui_c_hi());
+	slider_handle_input(*x, pad, bsz, speed);
+	*x += 138;
+}
+
+static void	toolbar_speed(int *x, int pad, int bsz, float *speed)
+{
+	char	buf[8];
+
+	DrawText("SPD", *x, pad + (bsz - FS) / 2, FS, ui_c_dim());
+	*x += MeasureText("SPD", FS) + 6;
+	toolbar_speed_slider(x, pad, bsz, speed);
+	snprintf(buf, sizeof(buf), "%.0f", *speed);
+	DrawText(buf, *x - 22, pad + (bsz - FS) / 2, FS, ui_c_hi());
 }
 
 t_ui_action	toolbar_center_btn(int *x, int pad, int bsz)

@@ -6,13 +6,11 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/17 07:14:30 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 21:55:32 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/26 22:59:54 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ui.h"
-
-void	sz_draw_info(t_save_zone_state *sz, Rectangle p, int pw)
+static void	sz_draw_info(t_save_zone_state *sz, Rectangle p, int pw)
 {
 	char	info[64];
 	char	info2[64];
@@ -33,7 +31,7 @@ void	sz_draw_info(t_save_zone_state *sz, Rectangle p, int pw)
 		FS - 2, ui_c_dim());
 }
 
-void	sz_draw_name_text(Rectangle box, t_save_zone_state *sz, bool editing)
+static void	sz_draw_name_text(Rectangle box, t_save_zone_state *sz, bool editing)
 {
 	char	display[80];
 
@@ -48,7 +46,7 @@ void	sz_draw_name_text(Rectangle box, t_save_zone_state *sz, bool editing)
 			(int)box.y + (32 - FS) / 2, FS, ui_c_hi());
 }
 
-void	sz_draw_namefield(t_save_zone_state *sz, Rectangle p, int pw,
+static void	sz_draw_namefield(t_save_zone_state *sz, Rectangle p, int pw,
 			bool *editing)
 {
 	Rectangle	box;
@@ -68,4 +66,37 @@ void	sz_draw_namefield(t_save_zone_state *sz, Rectangle p, int pw,
 	if (*editing)
 		sz_name_edit(sz);
 	sz_draw_name_text(box, sz, *editing);
+}
+
+static int	is_valid_name_char(int k)
+{
+	if ((k >= 'a' && k <= 'z') || (k >= 'A' && k <= 'Z'))
+		return (1);
+	if ((k >= '0' && k <= '9') || k == '_' || k == '-')
+		return (1);
+	return (0);
+}
+
+static void	sz_name_edit(t_save_zone_state *sz)
+{
+	int	k;
+	int	len;
+
+	k = GetCharPressed();
+	while (k > 0)
+	{
+		len = (int)strlen(sz->name_buf);
+		if (is_valid_name_char(k) && len < 60)
+		{
+			sz->name_buf[len] = (char)k;
+			sz->name_buf[len + 1] = 0;
+		}
+		k = GetCharPressed();
+	}
+	if (IsKeyPressed(KEY_BACKSPACE))
+	{
+		len = (int)strlen(sz->name_buf);
+		if (len > 0)
+			sz->name_buf[len - 1] = 0;
+	}
 }

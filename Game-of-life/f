@@ -1,0 +1,134 @@
+#!/usr/bin/env sh
+
+clear
+
+set -eu
+
+search_headers=0
+pattern=""
+
+while [ "$#" -gt 0 ]; do
+	case "$1" in
+		-h) search_headers=1; shift ;;
+		--) shift; break ;;
+		-*) echo "Usage : $0 [-h] <nom_fonction>" >&2; exit 1 ;;
+		*) pattern="$1"; shift; break ;;
+	esac
+done
+
+[ -n "$pattern" ] || { echo "Usage : $0 [-h] <nom_fonction>" >&2; exit 1; }
+
+dirs="src fi"
+[ "$search_headers" -eq 1 ] && [ -d "include" ] && dirs="src include"
+
+TAB=$(printf '\t')
+
+# shellcheck disable=SC2086
+find $dirs -type f \( -name '*.c' -o -name '*.h' \) -exec awk -v p="$pattern" '
+	function count_char(s, ch,    i, c, n) {
+		c = 0
+		n = length(s)
+		for (i = 1; i <= n; i++)
+			if (substr(s, i, 1) == ch)
+				c++
+		return c
+	}
+
+	function normalize_ws(s) {
+		gsub(/^[[:space:]]+|[[:space:]]+$/, "", s)
+		gsub(/[[:space:]]+/, " ", s)
+		return s
+	}
+
+	function emit_def(    sig) {
+		sig = normalize_ws(sig_buf)
+		printf "%s\t%d\t%s\n", FILENAME, sig_line, sig
+	}
+
+	BEGIN {
+		state = "idle"
+		depth = 0
+		sig_line = 0
+		sig_buf = ""
+		re_start = "(^|[^[:alnum:]_])" p "[[:space:]]*\\("
+	}
+
+	FNR == 1 {
+		state = "idle"
+		depth = 0
+		sig_buf = ""
+	}
+
+	{
+		line = $0
+		sub(/\r$/, "", line)
+		sub(/\/\/.*/, "", line)
+
+		if (state == "idle") {
+			if (line ~ /^[[:space:]]*#/ || line ~ /^[[:space:]]*(if|for|while|switch|return)[[:space:]]*\(/)
+				next
+
+			if (match(line, re_start)) {
+				sub_str = substr(line, RSTART)
+				paren_pos = index(sub_str, "(")
+				after = substr(sub_str, paren_pos)
+
+				depth = count_char(after, "(") - count_char(after, ")")
+				sig_line = FNR
+				sig_buf = line
+
+				if (depth <= 0) {
+					tail = after
+					sub(/^.*\)/, "", tail)
+					if (tail ~ /\{/) {
+						emit_def()
+						state = "idle"
+						sig_buf = ""
+					} else if (tail ~ /;/) {
+						state = "idle"
+						sig_buf = ""
+					} else {
+						state = "wait_body"
+					}
+				} else {
+					state = "in_params"
+				}
+			}
+		} else if (state == "in_params") {
+			sig_buf = sig_buf " " line
+			depth += count_char(line, "(") - count_char(line, ")")
+
+			if (depth <= 0) {
+				tail = line
+				sub(/^.*\)/, "", tail)
+				if (tail ~ /\{/) {
+					emit_def()
+					state = "idle"
+					sig_buf = ""
+				} else if (tail ~ /;/) {
+					state = "idle"
+					sig_buf = ""
+				} else {
+					state = "wait_body"
+				}
+			}
+		} else if (state == "wait_body") {
+			if (line ~ /^[[:space:]]*\{/) {
+				sig_buf = sig_buf " {"
+				emit_def()
+				state = "idle"
+				sig_buf = ""
+			} else if (line ~ /;/) {
+				state = "idle"
+				sig_buf = ""
+			} else if (line ~ /\{/) {
+				sig_buf = sig_buf " " line
+				emit_def()
+				state = "idle"
+				sig_buf = ""
+			} else {
+				sig_buf = sig_buf " " line
+			}
+		}
+	}
+' {} + | sort -t "$TAB" -k1,1 -k2,2n -u | awk -F '\t' '{ print $1; print $2 ": " $3 }'

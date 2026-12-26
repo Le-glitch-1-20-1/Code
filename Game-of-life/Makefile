@@ -51,7 +51,6 @@ SRC         := \
 	$(SRC_DIR)/keybind_persist.c \
 	$(SRC_DIR)/main.c \
 	$(SRC_DIR)/renderer_chunk.c \
-	$(SRC_DIR)/renderer_coords.c \
 	$(SRC_DIR)/renderer_draw.c \
 	$(SRC_DIR)/renderer_grid.c \
 	$(SRC_DIR)/renderer_theme-1.c \
@@ -79,7 +78,6 @@ SRC         := \
 	$(SRC_DIR)/ui_colors-2.c \
 	$(SRC_DIR)/ui_colors-3.c \
 	$(SRC_DIR)/ui_hud-1.c \
-	$(SRC_DIR)/ui_hud-2.c \
 	$(SRC_DIR)/ui_icons-1.c \
 	$(SRC_DIR)/ui_icons-2.c \
 	$(SRC_DIR)/ui_icons-3.c \

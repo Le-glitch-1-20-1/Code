@@ -5,13 +5,10 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/06/17 07:27:29 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 18:16:27 by le-glitch        ###   ########.fr       */
+/*   Created: 2026/12/26 11:40:09 by le-glitch         #+#    #+#             */
+/*   Updated: 2026/12/26 11:44:15 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
-
-#include "app.h"
-#include "main.h"
 
 int	main(void)
 {

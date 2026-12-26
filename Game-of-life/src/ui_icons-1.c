@@ -1,73 +1,101 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   ui_icons-1.c                                       :+:      :+:    :+:   */
+/*   ui_icons-2.c                                       :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/12/24 21:31:34 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/24 22:23:03 by le-glitch        ###   ########.fr       */
+/*   Created: 2026/06/17 07:32:31 by le-glitch         #+#    #+#             */
+/*   Updated: 2026/12/26 18:11:05 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ui.h"
-
-void	icon_btn_draw(Rectangle rect, t_icon_draw draw_fn,
-				bool hov, bool active)
+void	icon_save(float cx, float cy, float r, Color c)
 {
-	Color	bg;
+	int	x;
+	int	y;
+	int	s;
 
-	if (active || (hov && IsMouseButtonDown(MOUSE_BUTTON_LEFT)))
-		bg = ui_c_active();
-	else if (hov)
-		bg = ui_c_hover();
-	else
-		bg = ui_c_panel();
-	DrawRectangleRec(rect, bg);
-	DrawRectangleLinesEx(rect, 1.0f, icon_get_border(hov, active));
-	if (hov && IsMouseButtonDown(MOUSE_BUTTON_LEFT))
-		DrawRectangleLinesEx((Rectangle){rect.x + 1.5f, rect.y + 1.5f,
-			rect.width - 3.0f, rect.height - 3.0f}, 1.0f, ui_c_hi());
-	draw_fn(rect.x + rect.width / 2.0f,
-		rect.y + rect.height / 2.0f,
-		icon_get_radius(rect), icon_get_color(hov, active));
+	x = (int)(cx - r * 0.75f);
+	y = (int)(cy - r * 0.75f);
+	s = (int)(r * 1.5f);
+	DrawRectangle(x, y, s, s, c);
+	DrawRectangle((int)(cx + r * 0.1f), y, (int)(r * 0.65f),
+		(int)(r * 0.55f), ui_c_panel2());
+	DrawRectangle(x + 2, (int)(cy + r * 0.1f), s - 4,
+		(int)(r * 0.65f), ui_c_panel2());
 }
 
-float	icon_get_radius(Rectangle rect)
+void	icon_load(float cx, float cy, float r, Color c)
 {
-	if (rect.width < rect.height)
-		return (rect.width * 0.35f);
-	return (rect.height * 0.35f);
+	Vector2	arr[3];
+
+	DrawRectangle((int)(cx - r * 0.8f), (int)(cy - r * 0.3f),
+		(int)(r * 1.6f), (int)(r * 1.1f), c);
+	DrawRectangle((int)(cx - r * 0.8f), (int)(cy - r * 0.75f),
+		(int)(r * 0.8f), (int)(r * 0.5f), c);
+	DrawLineEx((Vector2){cx, cy - r * 0.05f},
+		(Vector2){cx, cy + r * 0.6f}, r * 0.3f, ui_c_panel2());
+	arr[0] = (Vector2){cx - r * 0.45f, cy + r * 0.3f};
+	arr[1] = (Vector2){cx + r * 0.45f, cy + r * 0.3f};
+	arr[2] = (Vector2){cx, cy + r * 0.7f};
+	DrawTriangle(arr[0], arr[1], arr[2], ui_c_panel2());
 }
 
-Color	icon_get_color(bool hov, bool active)
+void	icon_random(float cx, float cy, float r, Color c)
 {
-	if (hov || active)
-		return (ui_c_hi());
-	return (ui_c_text());
+	int	dx;
+	int	dy;
+
+	dy = -1;
+	while (dy <= 1)
+	{
+		dx = -1;
+		while (dx <= 1)
+		{
+			if ((dx + dy + 2) % 2 == 0)
+				DrawRectangle(
+					(int)(cx + dx * r * 0.55f - r * 0.18f),
+					(int)(cy + dy * r * 0.55f - r * 0.18f),
+					(int)(r * 0.36f), (int)(r * 0.36f), c);
+			dx++;
+		}
+		dy++;
+	}
 }
 
-Color	icon_get_border(bool hov, bool active)
+void	icon_menu(float cx, float cy, float r, Color c)
 {
-	if (hov || active)
-		return (ui_c_hi());
-	return (ui_c_border());
+	int	bh;
+	int	bw;
+	int	bx;
+
+	bh = (int)(r * 0.22f);
+	bw = (int)(r * 1.5f);
+	bx = (int)(cx - r * 0.75f);
+	DrawRectangle(bx, (int)(cy - r * 0.6f), bw, bh, c);
+	DrawRectangle(bx, (int)(cy - r * 0.1f), bw, bh, c);
+	DrawRectangle(bx, (int)(cy + r * 0.4f), bw, bh, c);
 }
 
-t_btn_state	icon_button(Rectangle rect, t_icon_draw draw_fn,
-				const char *tooltip, bool active)
+void	icon_grid(float cx, float cy, float r, Color c)
 {
-	bool	hov;
-	bool	click;
+	float	s;
+	int		dx;
+	int		dy;
 
-	hov = CheckCollisionPointRec(GetMousePosition(), rect);
-	click = hov && IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
-	icon_btn_draw(rect, draw_fn, hov, active);
-	if (hov && tooltip)
-		draw_tooltip(rect, tooltip);
-	if (click)
-		return (BTN_CLICKED);
-	if (hov)
-		return (BTN_HOVERED);
-	return (BTN_IDLE);
+	s = r * 0.42f;
+	dy = -1;
+	while (dy <= 1)
+	{
+		dx = -1;
+		while (dx <= 1)
+		{
+			DrawRectangleLinesEx((Rectangle){
+				cx + dx * r * 0.65f - s / 2,
+				cy + dy * r * 0.65f - s / 2, s, s}, 1.0f, c);
+			dx++;
+		}
+		dy++;
+	}
 }

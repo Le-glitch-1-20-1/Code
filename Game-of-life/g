@@ -1,0 +1,108 @@
+#!/usr/bin/env sh
+
+clear
+
+set -eu
+
+search_headers=0
+word_boundary=0
+scope="all" # all | static | global
+pattern=""
+
+usage() {
+	echo "Usage : $0 [-h] [-w] [-s | -g] <terme>" >&2
+	exit 1
+}
+
+while [ "$#" -gt 0 ]; do
+	case "$1" in
+		-h) search_headers=1; shift ;;
+		-w) word_boundary=1; shift ;;
+		-s)
+			if [ "$scope" = "global" ]; then usage; fi
+			scope="static"
+			shift
+			;;
+		-g)
+			if [ "$scope" = "static" ]; then usage; fi
+			scope="global"
+			shift
+			;;
+		--) shift; break ;;
+		-*) usage ;;
+		*) pattern="$1"; shift; break ;;
+	esac
+done
+
+[ -n "$pattern" ] || usage
+
+dirs="src fi"
+if [ "$search_headers" -eq 1 ]; then
+	[ -d "include" ] && dirs="$dirs include"
+	name_expr='\( -name '\''*.c'\'' -o -name '\''*.h'\'' \)'
+else
+	name_expr='-name '\''*.c'\'''
+fi
+
+TAB=$(printf '\t')
+
+# shellcheck disable=SC2086
+find $dirs -type f $name_expr -exec awk -v p="$pattern" -v wb="$word_boundary" -v scope="$scope" '
+	BEGIN {
+		re_term = (wb ? "(^|[^[:alnum:]_])" p "([^[:alnum:]_]|$)" : p)
+		cur_func = "<top-level>"
+		cur_scope = "global"
+	}
+	FNR == 1 {
+		cur_func = "<top-level>"
+		cur_scope = "global"
+	}
+	{
+		line = $0
+		sub(/\r$/, "", line)
+
+		# Heuristique simple pour détecter une définition/signature de fonction C
+		if (line ~ /^[[:alpha:]_][[:alnum:]_ *]*[[:space:]]+[*(]?[[:alpha:]_][[:alnum:]_]*[[:space:]]*\([^;]*\)[[:space:]]*\{?$/ &&
+		    line !~ /^[[:space:]]*(if|for|while|switch|return|sizeof|typedef)\b/) {
+			cur_scope = (line ~ /^[[:space:]]*static([[:space:]]|$)/) ? "static" : "global"
+
+			tmp = line
+			sub(/\(.*/, "", tmp)
+			sub(/^.*[[:space:]*]+/, "", tmp)
+			if (tmp != "") cur_func = tmp
+		}
+
+		if (line ~ re_term) {
+			if (scope == "static" && cur_scope != "static") next
+			if (scope == "global" && cur_scope != "global") next
+
+			gsub(/\t/, "    ", line)
+			printf "%s\t%s\t%s\t%d\t%s\n", FILENAME, cur_func, cur_scope, FNR, line
+		}
+	}
+' {} + | sort -t "$TAB" -k1,1 -k2,2 -k4,4n -u | awk -F '\t' '
+	{
+		if ($1 != prev_file) {
+			if (NR > 1) print ""
+			print $1
+			prev_file = $1
+			prev_func = ""
+			file_count++
+		}
+		if ($2 != prev_func) {
+			printf "  [%s] (%s)\n", $2, $3
+			prev_func = $2
+		}
+		printf "    %s: %s\n", $4, $5
+		occ_count++
+	}
+	END {
+		if (occ_count == 0) {
+			printf "\n0 occurrence\n0 fichier\n"
+		} else {
+			printf "\n%d %s\n%d %s\n",
+				occ_count, (occ_count == 1 ? "occurrence" : "occurrences"),
+				file_count, (file_count == 1 ? "fichier" : "fichiers")
+		}
+	}
+'
