@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/26 14:02:01 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/26 23:02:04 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/26 23:13:22 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,7 +29,7 @@ static void	json_write_chunk_row(FILE *f, const t_chunk *c, int ly, int *first)
 	}
 }
 
-void	json_write_cells(FILE *f, const t_chunk_map *map)
+static void	json_write_cells(FILE *f, const t_chunk_map *map)
 {
 	t_chunk	*node;
 	int		bucket;

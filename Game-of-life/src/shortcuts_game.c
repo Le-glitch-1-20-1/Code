@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/26 16:51:35 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/26 22:55:20 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/26 23:13:02 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -66,7 +66,7 @@ void	handle_no_ctrl(t_app *app)
 	handle_no_ctrl_misc(app);
 }
 
-void	handle_no_ctrl_keys(t_app *app)
+static void	handle_no_ctrl_keys(t_app *app)
 {
 	t_key_config	*k;
 

@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/26 17:00:01 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/26 23:05:18 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/26 23:12:41 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -53,7 +53,7 @@ t_key_config	load_key_config(const char *path)
 	return (cfg);
 }
 
-void	cfg_parse_line1(t_key_config *cfg, char *key, int val)
+static void	cfg_parse_line1(t_key_config *cfg, char *key, int val)
 {
 	if (!strcmp(key, "pan_up"))
 		cfg->pan_up = val;

@@ -6,7 +6,7 @@
 /*   By: le-glitch <le-glitch@student.42.fr>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/26 11:54:00 by le-glitch         #+#    #+#             */
-/*   Updated: 2026/12/26 23:00:29 by le-glitch        ###   ########.fr       */
+/*   Updated: 2026/12/26 23:17:19 by le-glitch        ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -50,6 +50,34 @@ static void	record_pop_history(t_app *app)
 		app->pop_max = alive;
 }
 
+static void	draw_frame_screens(t_app *app)
+{
+	if (app->screen == SCREEN_GAME)
+		draw_screen_game(app);
+	else if (app->screen == SCREEN_RANDOM)
+		draw_screen_random(app);
+	else if (app->screen == SCREEN_SAVE_ZONE)
+		draw_screen_save_zone(app);
+	else if (app->screen == SCREEN_PLACE)
+		draw_screen_place(app);
+	else if (app->screen == SCREEN_MENU)
+		draw_frame_menu(app);
+	else if (app->screen == SCREEN_KEYBINDS)
+	{
+		if (ui_draw_keybinds(&app->keys))
+			app->screen = SCREEN_MENU;
+	}
+	else if (app->screen == SCREEN_CREDITS)
+	{
+		if (ui_draw_credits() || IsKeyPressed(KEY_ESCAPE))
+			app->screen = SCREEN_MENU;
+	}
+	else if (app->screen == SCREEN_LOAD)
+		draw_screen_load(app);
+	else if (app->screen == SCREEN_SAVE)
+		app->screen = SCREEN_SAVE_ZONE;
+}
+
 void	update(t_app *app, float dt)
 {
 	float	td;
@@ -91,32 +119,4 @@ void	draw_frame(t_app *app)
 	draw_selections(app);
 	draw_frame_screens(app);
 	EndDrawing();
-}
-
-static void	draw_frame_screens(t_app *app)
-{
-	if (app->screen == SCREEN_GAME)
-		draw_screen_game(app);
-	else if (app->screen == SCREEN_RANDOM)
-		draw_screen_random(app);
-	else if (app->screen == SCREEN_SAVE_ZONE)
-		draw_screen_save_zone(app);
-	else if (app->screen == SCREEN_PLACE)
-		draw_screen_place(app);
-	else if (app->screen == SCREEN_MENU)
-		draw_frame_menu(app);
-	else if (app->screen == SCREEN_KEYBINDS)
-	{
-		if (ui_draw_keybinds(&app->keys))
-			app->screen = SCREEN_MENU;
-	}
-	else if (app->screen == SCREEN_CREDITS)
-	{
-		if (ui_draw_credits() || IsKeyPressed(KEY_ESCAPE))
-			app->screen = SCREEN_MENU;
-	}
-	else if (app->screen == SCREEN_LOAD)
-		draw_screen_load(app);
-	else if (app->screen == SCREEN_SAVE)
-		app->screen = SCREEN_SAVE_ZONE;
 }
